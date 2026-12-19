@@ -1,0 +1,29 @@
+[
+ {
+  "split": "val",
+  "n": 200,
+  "count_first_table": 0.03,
+  "empty_result": 0.025,
+  "select_all_first_table": 0.0,
+  "any_shortcut": 0.055,
+  "gold_empty_result": 0.025
+ },
+ {
+  "split": "test",
+  "n": 500,
+  "count_first_table": 0.028,
+  "empty_result": 0.056,
+  "select_all_first_table": 0.0,
+  "any_shortcut": 0.084,
+  "gold_empty_result": 0.056
+ },
+ {
+  "split": "train",
+  "n": 2000,
+  "count_first_table": 0.0265,
+  "empty_result": 0.0405,
+  "select_all_first_table": 0.0165,
+  "any_shortcut": 0.0695,
+  "gold_empty_result": 0.0405
+ }
+]

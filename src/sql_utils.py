@@ -10,7 +10,8 @@ from functools import lru_cache
 from pathlib import Path
 
 # Root with <db_id>/<db_id>.sqlite; overridable so the same code runs locally and on Modal.
-DB_ROOT = Path(os.environ.get("SPIDER_DB_ROOT", "data/spider_data/database"))
+DB_ROOT = Path(os.environ.get(
+    "SPIDER_DB_ROOT", Path(__file__).resolve().parents[1] / "data" / "spider_data" / "database"))
 
 TIMEOUT_S = 2.0
 MAX_ROWS = 10_000
