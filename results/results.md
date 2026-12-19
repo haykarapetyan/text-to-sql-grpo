@@ -123,6 +123,13 @@ app `ap-hSMxQObHksuirgXVzEdgXn`. Same estimate: ≈ $2.5–3.
 | 31–40 | 0.481 | 0.437 | 0.07 | 182 | 0.358 | 7.5 s |
 | 41–50 | 0.474 | 0.428 | 0.10 | 187 | 0.353 | 7.4 s |
 
+**Checkpoint retention (checked during both runs, configs unchanged):** `save_total_limit` is not
+set in `configs/*.yaml` or `src/train_grpo.py`; TRL 1.20.0 `GRPOConfig` does not override it, and the
+transformers 5.25.1 default is `None` = keep all checkpoints. Confirmed in the volume: at step 150 of
+`binary`, `checkpoint-50/100/150` are all present. So checkpoint selection on val covers every
+checkpoint (every 50 steps, ≈ 10 per run, plus `final`), not only the latest ones. Not tuned:
+selection granularity is 50 steps (`save_steps`, [default]).
+
 `partial` reward is not comparable with `binary` reward in absolute value (it includes 0.2 for
 executable queries). As expected, partial credit leaves far fewer groups with zero reward variance
 (0.07–0.12 vs 0.23–0.46), i.e. more prompts give a gradient.
