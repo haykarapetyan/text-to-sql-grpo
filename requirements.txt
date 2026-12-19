@@ -1,0 +1,14 @@
+# Local environment: code, CPU tests, Modal CLI, demo on local GPU.
+# Training/evaluation dependencies live in the Modal image (see modal_app.py).
+modal==1.7.1
+pyyaml
+pandas
+matplotlib
+numpy
+pytest
+gradio
+transformers
+peft
+accelerate
+# torch with CUDA is installed separately, see README:
+# pip install torch --index-url https://download.pytorch.org/whl/cu124

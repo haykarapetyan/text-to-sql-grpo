@@ -1,0 +1,114 @@
+{
+ "seed": 42,
+ "dropped_gold_train": 13,
+ "dropped_gold_dev": 2,
+ "dropped_examples": [
+  {
+   "id": "train_spider:3153",
+   "db_id": "assets_maintenance",
+   "error": "error: no such table: Ref_Company_Types"
+  },
+  {
+   "id": "train_spider:3657",
+   "db_id": "baseball_1",
+   "error": "timeout"
+  },
+  {
+   "id": "train_spider:3658",
+   "db_id": "baseball_1",
+   "error": "timeout"
+  },
+  {
+   "id": "train_spider:3659",
+   "db_id": "baseball_1",
+   "error": "timeout"
+  },
+  {
+   "id": "train_spider:3660",
+   "db_id": "baseball_1",
+   "error": "timeout"
+  },
+  {
+   "id": "train_spider:3661",
+   "db_id": "baseball_1",
+   "error": "too_many_rows"
+  },
+  {
+   "id": "train_spider:3662",
+   "db_id": "baseball_1",
+   "error": "too_many_rows"
+  },
+  {
+   "id": "train_spider:3663",
+   "db_id": "baseball_1",
+   "error": "too_many_rows"
+  },
+  {
+   "id": "train_spider:3664",
+   "db_id": "baseball_1",
+   "error": "too_many_rows"
+  },
+  {
+   "id": "train_spider:4513",
+   "db_id": "document_management",
+   "error": "error: ORDER BY clause should come after INTERSECT not before"
+  },
+  {
+   "id": "train_spider:4514",
+   "db_id": "document_management",
+   "error": "error: ORDER BY clause should come after INTERSECT not before"
+  },
+  {
+   "id": "train_spider:6877",
+   "db_id": "flight_4",
+   "error": "too_many_rows"
+  },
+  {
+   "id": "train_spider:6878",
+   "db_id": "flight_4",
+   "error": "too_many_rows"
+  },
+  {
+   "id": "dev:455",
+   "db_id": "wta_1",
+   "error": "too_many_rows"
+  },
+  {
+   "id": "dev:456",
+   "db_id": "wta_1",
+   "error": "too_many_rows"
+  }
+ ],
+ "val_dbs": [
+  "baseball_1",
+  "behavior_monitoring",
+  "bike_1",
+  "company_employee",
+  "company_office",
+  "cre_Doc_Tracking_DB",
+  "cre_Drama_Workshop_Groups",
+  "customers_and_invoices",
+  "film_rank",
+  "flight_4",
+  "formula_1",
+  "gas_company",
+  "insurance_policies",
+  "school_finance",
+  "tracking_share_transactions"
+ ],
+ "db_overlap_train_val": [],
+ "id_overlap_train_val": 0,
+ "db_overlap_train_test": [],
+ "id_overlap_train_test": 0,
+ "db_overlap_val_test": [],
+ "id_overlap_val_test": 0,
+ "train_size": 2000,
+ "train_n_dbs": 125,
+ "train_max_per_db": 58,
+ "val_size": 200,
+ "val_n_dbs": 15,
+ "val_max_per_db": 24,
+ "test_size": 500,
+ "test_n_dbs": 20,
+ "test_max_per_db": 57
+}

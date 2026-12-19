@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Data and models (only splits are tracked)
+data/*
+!data/splits/
+models/
+checkpoints/
+outputs/
+*.sqlite
+*.safetensors
+*.zip
+
+# Secrets
+.env
+*.env
+.modal.toml
+
+# Local tooling
+.claude/
+.vscode/
+wandb/
+flagged/

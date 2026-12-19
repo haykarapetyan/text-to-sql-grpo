@@ -1,0 +1,1202 @@
+[
+ {
+  "id": "train_spider:160",
+  "db_id": "bike_1",
+  "question": "Which days had a minimum dew point smaller than any day in zip code 94107, and in which zip codes were those measurements taken?",
+  "query": "SELECT date ,  zip_code FROM weather WHERE min_dew_point_f  <  (SELECT min(min_dew_point_f) FROM weather WHERE zip_code  =  94107)"
+ },
+ {
+  "id": "train_spider:2192",
+  "db_id": "formula_1",
+  "question": "What are the names of the races held after 2017 in Spain?",
+  "query": "SELECT T1.name FROM races AS T1 JOIN circuits AS T2 ON T1.circuitid = T2.circuitid WHERE T2.country = \"Spain\" AND T1.year > 2017"
+ },
+ {
+  "id": "train_spider:3644",
+  "db_id": "baseball_1",
+  "question": "Which manager won the most manager award? Give me the manager's first name, last name and id.",
+  "query": "SELECT T1.name_first ,  T1.name_last ,  T2.player_id FROM player AS T1 JOIN manager_award AS T2 ON T1.player_id  =  T2.player_id GROUP BY T2.player_id ORDER BY count(*) DESC LIMIT 1;"
+ },
+ {
+  "id": "train_spider:6870",
+  "db_id": "flight_4",
+  "question": "What is the number of routes whose destinations are Italian airports?",
+  "query": "SELECT count(*) FROM routes AS T1 JOIN airports AS T2 ON T1.dst_apid  =  T2.apid WHERE T2.country  =  'Italy'"
+ },
+ {
+  "id": "train_spider:4226",
+  "db_id": "cre_Doc_Tracking_DB",
+  "question": "Show the location codes and the number of documents in each location.",
+  "query": "SELECT location_code ,  count(*) FROM Document_locations GROUP BY location_code"
+ },
+ {
+  "id": "train_spider:3687",
+  "db_id": "baseball_1",
+  "question": "How many parks are there in Atlanta city?",
+  "query": "SELECT count(*) FROM park WHERE city = 'Atlanta';"
+ },
+ {
+  "id": "train_spider:2035",
+  "db_id": "gas_company",
+  "question": "find the rank, company names, market values of the companies in the banking industry order by their sales and profits in billion.",
+  "query": "SELECT rank ,  company ,  market_value FROM company WHERE main_industry  =  'Banking' ORDER BY sales_billion ,  profits_billion"
+ },
+ {
+  "id": "train_spider:6872",
+  "db_id": "flight_4",
+  "question": "What is the number of routes operated by the airline American Airlines whose destinations are in Italy?",
+  "query": "SELECT count(*) FROM routes AS T1 JOIN airports AS T2 ON T1.dst_apid  =  T2.apid JOIN airlines AS T3 ON T1.alid  =  T3.alid WHERE T2.country  =  'Italy' AND T3.name  =  'American Airlines'"
+ },
+ {
+  "id": "train_spider:1606",
+  "db_id": "customers_and_invoices",
+  "question": "What are the invoice dates, order ids, and order details for all invoices?",
+  "query": "SELECT T1.invoice_date ,  T1.order_id ,  T2.order_details FROM Invoices AS T1 JOIN Orders AS T2 ON T1.order_id  =  T2.order_id"
+ },
+ {
+  "id": "train_spider:6819",
+  "db_id": "flight_4",
+  "question": "Which country is the airport that has the highest altitude located in?",
+  "query": "SELECT country FROM airports ORDER BY elevation DESC LIMIT 1"
+ },
+ {
+  "id": "train_spider:2230",
+  "db_id": "formula_1",
+  "question": "For each id of a driver who participated in at most 30 races, how many races did they participate in?",
+  "query": "SELECT T1.driverid ,  count(*) FROM drivers AS T1 JOIN results AS T2 ON T1.driverid = T2.driverid JOIN races AS T3 ON T2.raceid = T3.raceid GROUP BY T1.driverid HAVING count(*)  <=  30"
+ },
+ {
+  "id": "train_spider:4187",
+  "db_id": "cre_Doc_Tracking_DB",
+  "question": "Show the location code of the country \"Canada\".",
+  "query": "SELECT location_code FROM Ref_locations WHERE location_name  =  \"Canada\""
+ },
+ {
+  "id": "train_spider:5134",
+  "db_id": "cre_Drama_Workshop_Groups",
+  "question": "What are the names of workshop groups in which services with product name \"film\" are performed?",
+  "query": "SELECT T1.Store_Phone ,  T1.Store_Email_Address FROM Drama_Workshop_Groups AS T1 JOIN Services AS T2 ON T1.Workshop_Group_ID  =  T2.Workshop_Group_ID WHERE T2.Product_Name  =  \"film\""
+ },
+ {
+  "id": "train_spider:2215",
+  "db_id": "formula_1",
+  "question": "Find the id and location of circuits that belong to France or Belgium?",
+  "query": "SELECT circuitid ,  LOCATION FROM circuits WHERE country = \"France\" OR country = \"Belgium\""
+ },
+ {
+  "id": "train_spider:1892",
+  "db_id": "school_finance",
+  "question": "Show each county along with the number of schools and total enrollment in each county.",
+  "query": "SELECT county ,  count(*) ,  sum(enrollment) FROM school GROUP BY county"
+ },
+ {
+  "id": "train_spider:5849",
+  "db_id": "tracking_share_transactions",
+  "question": "What is the total share of transactions?",
+  "query": "SELECT sum(share_count) FROM TRANSACTIONS"
+ },
+ {
+  "id": "train_spider:6874",
+  "db_id": "flight_4",
+  "question": "What is the number of routes that end at John F Kennedy International Airport?",
+  "query": "SELECT count(*) FROM airports AS T1 JOIN routes AS T2 ON T1.apid  =  T2.dst_apid WHERE T1.name  =  'John F Kennedy International Airport'"
+ },
+ {
+  "id": "train_spider:4106",
+  "db_id": "company_employee",
+  "question": "Show the names of companies and of employees.",
+  "query": "SELECT T3.Name ,  T2.Name FROM employment AS T1 JOIN people AS T2 ON T1.People_ID  =  T2.People_ID JOIN company AS T3 ON T1.Company_ID  =  T3.Company_ID"
+ },
+ {
+  "id": "train_spider:4123",
+  "db_id": "film_rank",
+  "question": "Return the maximum and minimum number of cities across all markets.",
+  "query": "SELECT max(Number_cities) ,  min(Number_cities) FROM market"
+ },
+ {
+  "id": "train_spider:3876",
+  "db_id": "insurance_policies",
+  "question": "What are the claim dates and settlement dates of all the settlements?",
+  "query": "SELECT Date_Claim_Made ,  Date_Claim_Settled FROM Settlements"
+ },
+ {
+  "id": "train_spider:6865",
+  "db_id": "flight_4",
+  "question": "Find the cities which have exactly two airports.",
+  "query": "SELECT city FROM airports GROUP BY city HAVING count(*)  =  2"
+ },
+ {
+  "id": "train_spider:2210",
+  "db_id": "formula_1",
+  "question": "What are the last names and ids of all drivers who had 11 pit stops and participated in more than 5 races?",
+  "query": "SELECT T1.surname ,  T1.driverid FROM drivers AS T1 JOIN pitstops AS T2 ON T1.driverid  =  T2.driverid GROUP BY T1.driverid HAVING count(*)  =  11 INTERSECT SELECT T1.surname ,  T1.driverid FROM drivers AS T1 JOIN results AS T2 ON T1.driverid  =  T2.driverid GROUP BY T1.driverid HAVING count(*)  >  5"
+ },
+ {
+  "id": "train_spider:4105",
+  "db_id": "company_employee",
+  "question": "Show the headquarters that have both companies in banking industry and companies in oil and gas industry.",
+  "query": "SELECT Headquarters FROM company WHERE Industry  =  \"Banking\" INTERSECT SELECT Headquarters FROM company WHERE Industry  =  \"Oil and gas\""
+ },
+ {
+  "id": "train_spider:132",
+  "db_id": "bike_1",
+  "question": "What are the different names for each station that has ever had 7 bikes available?",
+  "query": "SELECT DISTINCT T1.name FROM station AS T1 JOIN status AS T2 ON T1.id  =  T2.station_id WHERE T2.bikes_available  =  7"
+ },
+ {
+  "id": "train_spider:201",
+  "db_id": "bike_1",
+  "question": "Find the day in which the difference between the max temperature and min temperature was the smallest. Also report the difference.",
+  "query": "SELECT date ,  max_temperature_f - min_temperature_f FROM weather ORDER BY max_temperature_f - min_temperature_f LIMIT 1"
+ },
+ {
+  "id": "train_spider:3653",
+  "db_id": "baseball_1",
+  "question": "How many players born in USA are right-handed batters? That is, have the batter value 'R'.",
+  "query": "SELECT count(*) FROM player WHERE birth_country = 'USA' AND bats  =  'R';"
+ },
+ {
+  "id": "train_spider:4113",
+  "db_id": "film_rank",
+  "question": "Count the number of films.",
+  "query": "SELECT count(*) FROM film"
+ },
+ {
+  "id": "train_spider:3866",
+  "db_id": "insurance_policies",
+  "question": "Which claim incurred the most number of settlements? List the claim id, the date the claim was made, and the number.",
+  "query": "SELECT T1.claim_id ,  T1.date_claim_made ,  count(*) FROM Claims AS T1 JOIN Settlements AS T2 ON T1.claim_id  =  T2.claim_id GROUP BY T1.claim_id ORDER BY count(*) DESC LIMIT 1"
+ },
+ {
+  "id": "train_spider:2027",
+  "db_id": "gas_company",
+  "question": "Show the manager name for gas stations belonging to the ExxonMobil company.",
+  "query": "SELECT T3.manager_name FROM station_company AS T1 JOIN company AS T2 ON T1.company_id  =  T2.company_id JOIN gas_station AS T3 ON T1.station_id  =  T3.station_id WHERE T2.company  =  'ExxonMobil'"
+ },
+ {
+  "id": "train_spider:2001",
+  "db_id": "gas_company",
+  "question": "Show minimum, maximum, and average market value for all companies.",
+  "query": "SELECT min(market_value) ,  max(market_value) ,  avg(market_value) FROM company"
+ },
+ {
+  "id": "train_spider:4193",
+  "db_id": "cre_Doc_Tracking_DB",
+  "question": "Find the name and description of the role with code \"MG\".",
+  "query": "SELECT role_name ,  role_description FROM ROLES WHERE role_code  =  \"MG\""
+ },
+ {
+  "id": "train_spider:3109",
+  "db_id": "behavior_monitoring",
+  "question": "Find the id and city of the student address with the highest average monthly rental.",
+  "query": "SELECT T2.address_id ,  T1.city FROM Addresses AS T1 JOIN Student_Addresses AS T2 ON T1.address_id  =  T2.address_id GROUP BY T2.address_id ORDER BY AVG(monthly_rental) DESC LIMIT 1"
+ },
+ {
+  "id": "train_spider:158",
+  "db_id": "bike_1",
+  "question": "For each zip code, how many times has the maximum wind speed reached 25 mph?",
+  "query": "SELECT zip_code , count(*) FROM weather WHERE max_wind_Speed_mph  >=  25 GROUP BY zip_code"
+ },
+ {
+  "id": "train_spider:6884",
+  "db_id": "flight_4",
+  "question": "What is the name of the airport that is the destination of the most number of routes that start in China?",
+  "query": "SELECT T1.name FROM airports AS T1 JOIN routes AS T2 ON T1.apid  =  T2.dst_apid WHERE T1.country  =  'China' GROUP BY T1.name ORDER BY count(*) DESC LIMIT 1"
+ },
+ {
+  "id": "train_spider:2183",
+  "db_id": "formula_1",
+  "question": "Find all the forenames of distinct drivers who was in position 1 as standing and won?",
+  "query": "SELECT DISTINCT T1.forename FROM drivers AS T1 JOIN driverstandings AS T2 ON T1.driverid = T2.driverid WHERE T2.position = 1 AND T2.wins = 1"
+ },
+ {
+  "id": "train_spider:4102",
+  "db_id": "company_employee",
+  "question": "Show the different headquarters and number of companies at each headquarter.",
+  "query": "SELECT Headquarters ,  COUNT(*) FROM company GROUP BY Headquarters"
+ },
+ {
+  "id": "train_spider:4207",
+  "db_id": "cre_Doc_Tracking_DB",
+  "question": "Find the code of the role that have the most employees.",
+  "query": "SELECT role_code FROM Employees GROUP BY role_code ORDER BY count(*) DESC LIMIT 1"
+ },
+ {
+  "id": "train_spider:4558",
+  "db_id": "company_office",
+  "question": "What are the names of buildings sorted in descending order of building height?",
+  "query": "SELECT name FROM buildings ORDER BY Height DESC"
+ },
+ {
+  "id": "train_spider:4577",
+  "db_id": "company_office",
+  "question": "Show the industries shared by companies whose headquarters are \"USA\" and companies whose headquarters are \"China\".",
+  "query": "SELECT Industry FROM Companies WHERE Headquarters  =  \"USA\" INTERSECT SELECT Industry FROM Companies WHERE Headquarters  =  \"China\""
+ },
+ {
+  "id": "train_spider:3879",
+  "db_id": "insurance_policies",
+  "question": "Which payment method is used the most often?",
+  "query": "SELECT Payment_Method_Code FROM Payments GROUP BY Payment_Method_Code ORDER BY count(*) DESC LIMIT 1"
+ },
+ {
+  "id": "train_spider:2187",
+  "db_id": "formula_1",
+  "question": "What are the numbers of constructors for different nationalities?",
+  "query": "SELECT count(*) ,  nationality FROM constructors GROUP BY nationality"
+ },
+ {
+  "id": "train_spider:4145",
+  "db_id": "film_rank",
+  "question": "What are the names of studios that have made two or more films?",
+  "query": "SELECT Studio FROM film GROUP BY Studio HAVING COUNT(*)  >=  2"
+ },
+ {
+  "id": "train_spider:117",
+  "db_id": "bike_1",
+  "question": "What is the average latitude and longitude of stations located in San Jose city?",
+  "query": "SELECT avg(lat) ,  avg(long) FROM station WHERE city  =  \"San Jose\""
+ },
+ {
+  "id": "train_spider:1553",
+  "db_id": "customers_and_invoices",
+  "question": "Show the id, the account name, and other account details for all accounts by the customer with first name 'Meaghan'.",
+  "query": "SELECT T1.account_id ,  T1.date_account_opened ,  T1.account_name ,  T1.other_account_details FROM Accounts AS T1 JOIN Customers AS T2 ON T1.customer_id  =  T2.customer_id WHERE T2.customer_first_name  =  'Meaghan'"
+ },
+ {
+  "id": "train_spider:3700",
+  "db_id": "baseball_1",
+  "question": "Count the total number of games the team Boston Red Stockings attended from 1990 to 2000.",
+  "query": "SELECT sum(T1.games) FROM home_game AS T1 JOIN team AS T2 ON T1.team_id = T2.team_id_br WHERE T2.name = 'Boston Red Stockings' AND T1.year BETWEEN 1990 AND 2000;"
+ },
+ {
+  "id": "train_spider:1580",
+  "db_id": "customers_and_invoices",
+  "question": "Count the number of financial transactions that correspond to each account id.",
+  "query": "SELECT count(*) ,  account_id FROM Financial_transactions"
+ },
+ {
+  "id": "train_spider:2165",
+  "db_id": "formula_1",
+  "question": "What are the forename and surname of the driver who has the smallest laptime?",
+  "query": "SELECT T1.forename ,  T1.surname FROM drivers AS T1 JOIN laptimes AS T2 ON T1.driverid = T2.driverid ORDER BY T2.milliseconds LIMIT 1"
+ },
+ {
+  "id": "train_spider:5140",
+  "db_id": "cre_Drama_Workshop_Groups",
+  "question": "What are the total order quantities of photo products?",
+  "query": "SELECT sum(T1.Order_Quantity) FROM ORDER_ITEMS AS T1 JOIN Products AS T2 ON T1.Product_ID  =  T2.Product_ID WHERE T2.Product_Name  =  \"photo\""
+ },
+ {
+  "id": "train_spider:3122",
+  "db_id": "behavior_monitoring",
+  "question": "What are the email addresses of teachers whose address has zip code \"918\"?",
+  "query": "SELECT T2.email_address FROM Addresses AS T1 JOIN Teachers AS T2 ON T1.address_id  =  T2.address_id WHERE T1.zip_postcode  =  \"918\""
+ },
+ {
+  "id": "train_spider:5850",
+  "db_id": "tracking_share_transactions",
+  "question": "Show all transaction ids with transaction code 'PUR'.",
+  "query": "SELECT transaction_id FROM TRANSACTIONS WHERE transaction_type_code  =  'PUR'"
+ },
+ {
+  "id": "train_spider:3671",
+  "db_id": "baseball_1",
+  "question": "What is the number of wins the team Boston Red Stockings got in the postseasons each year in history?",
+  "query": "SELECT count(*) ,  T1.year FROM postseason AS T1 JOIN team AS T2 ON T1.team_id_winner  =  T2.team_id_br WHERE T2.name  =  'Boston Red Stockings' GROUP BY T1.year"
+ },
+ {
+  "id": "train_spider:6834",
+  "db_id": "flight_4",
+  "question": "What is the name and city of the airport that the most routes end at?",
+  "query": "SELECT T1.name ,  T1.city ,  T2.dst_apid FROM airports AS T1 JOIN routes AS T2 ON T1.apid  =  T2.dst_apid GROUP BY T2.dst_apid ORDER BY count(*) DESC LIMIT 1"
+ },
+ {
+  "id": "train_spider:155",
+  "db_id": "bike_1",
+  "question": "Give me ids for all the trip that took place in a zip code area with average mean temperature above 60.",
+  "query": "SELECT T1.id FROM trip AS T1 JOIN weather AS T2 ON T1.zip_code  =  T2.zip_code GROUP BY T2.zip_code HAVING avg(T2.mean_temperature_f)  >  60"
+ },
+ {
+  "id": "train_spider:3669",
+  "db_id": "baseball_1",
+  "question": "What are the name and id of the team with the most victories in 2008 postseason?",
+  "query": "SELECT T2.name ,  T1.team_id_winner FROM postseason AS T1 JOIN team AS T2 ON T1.team_id_winner  =  T2.team_id_br WHERE T1.year  =  2008 GROUP BY T1.team_id_winner ORDER BY count(*) DESC LIMIT 1;"
+ },
+ {
+  "id": "train_spider:161",
+  "db_id": "bike_1",
+  "question": "For each trip, return its ending station's installation date.",
+  "query": "SELECT T1.id ,  T2.installation_date FROM trip AS T1 JOIN station AS T2 ON T1.end_station_id  =  T2.id"
+ },
+ {
+  "id": "train_spider:4179",
+  "db_id": "cre_Doc_Tracking_DB",
+  "question": "Find the document type name of the document named \"How to read a book\".",
+  "query": "SELECT T2.document_type_name FROM All_documents AS T1 JOIN Ref_document_types AS T2 ON T1.document_type_code  =  T2.document_type_code WHERE T1.document_name  =  \"How to read a book\""
+ },
+ {
+  "id": "train_spider:4171",
+  "db_id": "cre_Doc_Tracking_DB",
+  "question": "Find the code of the document type \"Paper\".",
+  "query": "SELECT document_type_code FROM Ref_document_types WHERE document_type_name  =  \"Paper\""
+ },
+ {
+  "id": "train_spider:1897",
+  "db_id": "school_finance",
+  "question": "Show the names of donors who donated to both school \"Glenn\" and \"Triton.\"",
+  "query": "SELECT T1.donator_name FROM endowment AS T1 JOIN school AS T2 ON T1.school_id  =  T2.school_id WHERE T2.school_name  =  'Glenn' INTERSECT SELECT T1.donator_name FROM endowment AS T1 JOIN school AS T2 ON T1.school_id  =  T2.school_id WHERE T2.school_name  =  'Triton'"
+ },
+ {
+  "id": "train_spider:3119",
+  "db_id": "behavior_monitoring",
+  "question": "What are the first names and last names of students with address in Wisconsin state?",
+  "query": "SELECT T2.first_name ,  T2.last_name FROM Addresses AS T1 JOIN Students AS T2 ON T1.address_id  =  T2.address_id WHERE T1.state_province_county  =  \"Wisconsin\""
+ },
+ {
+  "id": "train_spider:4162",
+  "db_id": "cre_Doc_Tracking_DB",
+  "question": "Show all calendar dates and day Numbers.",
+  "query": "SELECT calendar_date ,  day_Number FROM Ref_calendar"
+ },
+ {
+  "id": "train_spider:2190",
+  "db_id": "formula_1",
+  "question": "For each constructor id, how many races are there?",
+  "query": "SELECT count(*) ,  constructorid FROM constructorStandings GROUP BY constructorid"
+ },
+ {
+  "id": "train_spider:184",
+  "db_id": "bike_1",
+  "question": "For each city, list their names in decreasing order by their highest station latitude.",
+  "query": "SELECT city FROM station GROUP BY city ORDER BY max(lat) DESC"
+ },
+ {
+  "id": "train_spider:3646",
+  "db_id": "baseball_1",
+  "question": "Show me the number of parks the state of NY has.",
+  "query": "SELECT count(*) FROM park WHERE state  =  'NY';"
+ },
+ {
+  "id": "train_spider:4112",
+  "db_id": "film_rank",
+  "question": "How many film are there?",
+  "query": "SELECT count(*) FROM film"
+ },
+ {
+  "id": "train_spider:3859",
+  "db_id": "insurance_policies",
+  "question": "Find the claimed amount in the claim with the least amount settled. Show both the settlement amount and claim amount.",
+  "query": "SELECT Amount_Settled ,  Amount_Claimed FROM Claims ORDER BY Amount_Settled ASC LIMIT 1"
+ },
+ {
+  "id": "train_spider:6833",
+  "db_id": "flight_4",
+  "question": "Find the name and city of the airport which is the destination of the most number of routes.",
+  "query": "SELECT T1.name ,  T1.city ,  T2.dst_apid FROM airports AS T1 JOIN routes AS T2 ON T1.apid  =  T2.dst_apid GROUP BY T2.dst_apid ORDER BY count(*) DESC LIMIT 1"
+ },
+ {
+  "id": "train_spider:4159",
+  "db_id": "film_rank",
+  "question": "Return the titles and directors of films that were never in the market of China.",
+  "query": "SELECT title ,  director FROM film WHERE film_id NOT IN (SELECT film_id FROM film_market_estimation AS T1 JOIN market AS T2 ON T1.market_id  =  T2.Market_ID WHERE country  =  'China')"
+ },
+ {
+  "id": "train_spider:2181",
+  "db_id": "formula_1",
+  "question": "What are the forenames and surnames of drivers who participated in the races named Australian Grand Prix but not the races named Chinese Grand Prix?",
+  "query": "SELECT T3.forename ,  T3.surname FROM races AS T1 JOIN results AS T2 ON T1.raceid = T2.raceid JOIN drivers AS T3 ON T2.driverid = T3.driverid WHERE T1.name = \"Australian Grand Prix\" EXCEPT SELECT T3.forename ,  T3.surname FROM races AS T1 JOIN results AS T2 ON T1.raceid = T2.raceid JOIN drivers AS T3 ON T2.driverid = T3.driverid WHERE T1.name = \"Chinese Grand Prix\""
+ },
+ {
+  "id": "train_spider:4234",
+  "db_id": "cre_Doc_Tracking_DB",
+  "question": "What are the names of the employees who authorised the destruction and the employees who destroyed the corresponding documents?",
+  "query": "SELECT T2.employee_name ,  T3.employee_name FROM Documents_to_be_destroyed AS T1 JOIN Employees AS T2 ON T1.Destruction_Authorised_by_Employee_ID = T2.employee_id JOIN Employees AS T3 ON T1.Destroyed_by_Employee_ID = T3.employee_id;"
+ },
+ {
+  "id": "train_spider:5092",
+  "db_id": "cre_Drama_Workshop_Groups",
+  "question": "List the order dates of all the bookings.",
+  "query": "SELECT Order_Date FROM BOOKINGS"
+ },
+ {
+  "id": "train_spider:4221",
+  "db_id": "cre_Doc_Tracking_DB",
+  "question": "What is the location name of the document \"Robin CV\"?",
+  "query": "SELECT T3.location_name FROM All_documents AS T1 JOIN Document_locations AS T2 ON T1.document_id  =  T2.document_id JOIN Ref_locations AS T3 ON T2.location_code  =  T3.location_code WHERE T1.document_name  =  \"Robin CV\""
+ },
+ {
+  "id": "train_spider:1564",
+  "db_id": "customers_and_invoices",
+  "question": "What are the customer ids for customers who do not have an account?",
+  "query": "SELECT customer_id FROM Customers EXCEPT SELECT customer_id FROM Accounts"
+ },
+ {
+  "id": "train_spider:1574",
+  "db_id": "customers_and_invoices",
+  "question": "Count the number of customers.",
+  "query": "SELECT count(*) FROM Customers"
+ },
+ {
+  "id": "train_spider:208",
+  "db_id": "bike_1",
+  "question": "What are the names of the stations that are located in Palo Alto but have never been the ending point of the trips",
+  "query": "SELECT name FROM station WHERE city  =  \"Palo Alto\" EXCEPT SELECT end_station_name FROM trip GROUP BY end_station_name HAVING count(*)  >  100"
+ },
+ {
+  "id": "train_spider:3654",
+  "db_id": "baseball_1",
+  "question": "Count the number of players who were born in USA and have bats information 'R'.",
+  "query": "SELECT count(*) FROM player WHERE birth_country = 'USA' AND bats  =  'R';"
+ },
+ {
+  "id": "train_spider:3633",
+  "db_id": "baseball_1",
+  "question": "What are first and last names of players participating in all star game in 1998?",
+  "query": "SELECT name_first ,  name_last FROM player AS T1 JOIN all_star AS T2 ON T1.player_id  =  T2.player_id WHERE YEAR  =  1998"
+ },
+ {
+  "id": "train_spider:5881",
+  "db_id": "tracking_share_transactions",
+  "question": "Show the ids and details of the investors who have at least two transactions with type code \"SALE\".",
+  "query": "SELECT T2.investor_id ,  T1.Investor_details FROM INVESTORS AS T1 JOIN TRANSACTIONS AS T2 ON T1.investor_id  =  T2.investor_id WHERE T2.transaction_type_code  =  \"SALE\" GROUP BY T2.investor_id HAVING COUNT(*)  >=  2"
+ },
+ {
+  "id": "train_spider:3095",
+  "db_id": "behavior_monitoring",
+  "question": "How many distinct students have been in detention?",
+  "query": "SELECT count(DISTINCT student_id) FROM Students_in_Detention"
+ },
+ {
+  "id": "train_spider:4167",
+  "db_id": "cre_Doc_Tracking_DB",
+  "question": "What are all the document type codes and document type names?",
+  "query": "SELECT document_type_code ,  document_type_name FROM Ref_document_types"
+ },
+ {
+  "id": "train_spider:6831",
+  "db_id": "flight_4",
+  "question": "Find the name, city, and country of the airport that has the highest latitude.",
+  "query": "SELECT name ,  city ,  country FROM airports ORDER BY elevation DESC LIMIT 1"
+ },
+ {
+  "id": "train_spider:5169",
+  "db_id": "cre_Drama_Workshop_Groups",
+  "question": "Find the id of the product ordered the most often on invoices.",
+  "query": "SELECT Product_ID FROM INVOICES GROUP BY Product_ID ORDER BY COUNT(*) DESC LIMIT 1"
+ },
+ {
+  "id": "train_spider:1590",
+  "db_id": "customers_and_invoices",
+  "question": "Return the names and ids of each account, as well as the number of transactions.",
+  "query": "SELECT T2.account_name ,  T1.account_id ,  count(*) FROM Financial_transactions AS T1 JOIN Accounts AS T2 ON T1.account_id  =  T2.account_id GROUP BY T1.account_id"
+ },
+ {
+  "id": "train_spider:1901",
+  "db_id": "school_finance",
+  "question": "Count the number of budgets in year 2001 or before whose budgeted amount is greater than 3000",
+  "query": "SELECT count(*) FROM budget WHERE budgeted  >  3000 AND YEAR  <=  2001"
+ },
+ {
+  "id": "train_spider:4212",
+  "db_id": "cre_Doc_Tracking_DB",
+  "question": "What is the role name and role description for employee called Ebba?",
+  "query": "SELECT T2.role_name ,  T2.role_description FROM Employees AS T1 JOIN ROLES AS T2 ON T1.role_code  =  T2.role_code WHERE T1.employee_name  =  \"Ebba\""
+ },
+ {
+  "id": "train_spider:4117",
+  "db_id": "film_rank",
+  "question": "Return the average gross sales in dollars across all films.",
+  "query": "SELECT avg(Gross_in_dollar) FROM film"
+ },
+ {
+  "id": "train_spider:3670",
+  "db_id": "baseball_1",
+  "question": "Find the name and id of the team that won the most times in 2008 postseason.",
+  "query": "SELECT T2.name ,  T1.team_id_winner FROM postseason AS T1 JOIN team AS T2 ON T1.team_id_winner  =  T2.team_id_br WHERE T1.year  =  2008 GROUP BY T1.team_id_winner ORDER BY count(*) DESC LIMIT 1;"
+ },
+ {
+  "id": "train_spider:4108",
+  "db_id": "company_employee",
+  "question": "Show the names of employees that work for companies with sales bigger than 200.",
+  "query": "SELECT T2.Name FROM employment AS T1 JOIN people AS T2 ON T1.People_ID  =  T2.People_ID JOIN company AS T3 ON T1.Company_ID  =  T3.Company_ID WHERE T3.Sales_in_Billion  >  200"
+ },
+ {
+  "id": "train_spider:150",
+  "db_id": "bike_1",
+  "question": "What is the average bike availablility for stations not in Palo Alto?",
+  "query": "SELECT avg(bikes_available) FROM status WHERE station_id NOT IN (SELECT id FROM station WHERE city  =  \"Palo Alto\")"
+ },
+ {
+  "id": "train_spider:6830",
+  "db_id": "flight_4",
+  "question": "What is the name, city, and country of the airport with the lowest altitude?",
+  "query": "SELECT name ,  city ,  country FROM airports ORDER BY elevation LIMIT 1"
+ },
+ {
+  "id": "train_spider:148",
+  "db_id": "bike_1",
+  "question": "What is the zip code that has the lowest average mean sea level pressure?",
+  "query": "SELECT zip_code FROM weather GROUP BY zip_code ORDER BY avg(mean_sea_level_pressure_inches) LIMIT 1"
+ },
+ {
+  "id": "train_spider:1583",
+  "db_id": "customers_and_invoices",
+  "question": "What is the average, minimum, maximum, and total transaction amount?",
+  "query": "SELECT avg(transaction_amount) ,  min(transaction_amount) ,  max(transaction_amount) ,   sum(transaction_amount) FROM Financial_transactions"
+ },
+ {
+  "id": "train_spider:5126",
+  "db_id": "cre_Drama_Workshop_Groups",
+  "question": "What are the descriptions of the service types with product price above 100?",
+  "query": "SELECT T1.Service_Type_Description FROM Ref_Service_Types AS T1 JOIN Services AS T2 ON T1.Service_Type_Code  =  T2.Service_Type_Code WHERE T2.Product_Price  >  100"
+ },
+ {
+  "id": "train_spider:3089",
+  "db_id": "behavior_monitoring",
+  "question": "How many distinct incident type codes are there?",
+  "query": "SELECT count(DISTINCT incident_type_code) FROM Behavior_Incident"
+ },
+ {
+  "id": "train_spider:3883",
+  "db_id": "insurance_policies",
+  "question": "Compute the total amount of payment processed.",
+  "query": "SELECT sum(Amount_Payment) FROM Payments"
+ },
+ {
+  "id": "train_spider:4127",
+  "db_id": "film_rank",
+  "question": "What are the countries for each market, ordered alphabetically?",
+  "query": "SELECT Country FROM market ORDER BY Country ASC"
+ },
+ {
+  "id": "train_spider:3865",
+  "db_id": "insurance_policies",
+  "question": "Find the number of settlements each claim corresponds to. Show the number together with the claim id.",
+  "query": "SELECT T1.Claim_id ,  count(*) FROM Claims AS T1 JOIN Settlements AS T2 ON T1.claim_id  =  T2.claim_id GROUP BY T1.claim_id"
+ },
+ {
+  "id": "train_spider:1595",
+  "db_id": "customers_and_invoices",
+  "question": "Show all product sizes.",
+  "query": "SELECT DISTINCT product_size FROM Products"
+ },
+ {
+  "id": "train_spider:4216",
+  "db_id": "cre_Doc_Tracking_DB",
+  "question": "Show the employee ids for all employees with role name \"Human Resource\" or \"Manager\".",
+  "query": "SELECT T1.employee_id FROM Employees AS T1 JOIN ROLES AS T2 ON T1.role_code  =  T2.role_code WHERE T2.role_name  =  \"Human Resource\" OR T2.role_name  =  \"Manager\""
+ },
+ {
+  "id": "train_spider:6864",
+  "db_id": "flight_4",
+  "question": "For each country, what is the average elevation of that country's airports?",
+  "query": "SELECT avg(elevation) ,  country FROM airports GROUP BY country"
+ },
+ {
+  "id": "train_spider:1586",
+  "db_id": "customers_and_invoices",
+  "question": "What are the ids for transactions that have an amount greater than the average amount of a transaction?",
+  "query": "SELECT transaction_id FROM Financial_transactions WHERE transaction_amount  >  (SELECT avg(transaction_amount) FROM Financial_transactions)"
+ },
+ {
+  "id": "train_spider:6875",
+  "db_id": "flight_4",
+  "question": "Find the number of routes from the United States to Canada.",
+  "query": "SELECT count(*) FROM routes WHERE dst_apid IN (SELECT apid FROM airports WHERE country  =  'Canada') AND src_apid IN (SELECT apid FROM airports WHERE country  =  'United States')"
+ },
+ {
+  "id": "train_spider:4223",
+  "db_id": "cre_Doc_Tracking_DB",
+  "question": "What are each document's location code, and starting date and ending data in that location?",
+  "query": "SELECT location_code ,  date_in_location_from ,  date_in_locaton_to FROM Document_locations"
+ },
+ {
+  "id": "train_spider:2221",
+  "db_id": "formula_1",
+  "question": "What is the maximum fastest lap speed in race named 'Monaco Grand Prix' in 2008 ?",
+  "query": "SELECT max(T2.fastestlapspeed) FROM races AS T1 JOIN results AS T2 ON T1.raceid = T2.raceid WHERE T1.year = 2008 AND T1.name = \"Monaco Grand Prix\""
+ },
+ {
+  "id": "train_spider:1609",
+  "db_id": "customers_and_invoices",
+  "question": "What is the order id and order details for the order more than two invoices.",
+  "query": "SELECT T2.order_id ,  T2.order_details FROM Invoices AS T1 JOIN Orders AS T2 ON T1.order_id  =  T2.order_id GROUP BY T2.order_id HAVING count(*)  >  2"
+ },
+ {
+  "id": "train_spider:6857",
+  "db_id": "flight_4",
+  "question": "List the cities which have more than 2 airports sorted by the number of airports.",
+  "query": "SELECT city FROM airports GROUP BY city HAVING count(*)  >  2 ORDER BY count(*)"
+ },
+ {
+  "id": "train_spider:4227",
+  "db_id": "cre_Doc_Tracking_DB",
+  "question": "What is the code of each location and the number of documents in that location?",
+  "query": "SELECT location_code ,  count(*) FROM Document_locations GROUP BY location_code"
+ },
+ {
+  "id": "train_spider:5153",
+  "db_id": "cre_Drama_Workshop_Groups",
+  "question": "List the email addresses of the drama workshop groups located in Alaska state.",
+  "query": "SELECT T2.Store_Email_Address FROM Addresses AS T1 JOIN Drama_Workshop_Groups AS T2 ON T1.Address_ID  =  T2.Address_ID WHERE T1.State_County  =  \"Alaska\""
+ },
+ {
+  "id": "train_spider:2201",
+  "db_id": "formula_1",
+  "question": "List the names of all distinct races in reversed  lexicographic order?",
+  "query": "SELECT DISTINCT name FROM races ORDER BY name DESC"
+ },
+ {
+  "id": "train_spider:4203",
+  "db_id": "cre_Doc_Tracking_DB",
+  "question": "Which employees have the role with code \"HR\"? Find their names.",
+  "query": "SELECT employee_name FROM Employees WHERE role_code  =  \"HR\""
+ },
+ {
+  "id": "train_spider:3092",
+  "db_id": "behavior_monitoring",
+  "question": "Return all detention summaries.",
+  "query": "SELECT detention_summary FROM Detention"
+ },
+ {
+  "id": "train_spider:4115",
+  "db_id": "film_rank",
+  "question": "What are the different film Directors?",
+  "query": "SELECT DISTINCT Director FROM film"
+ },
+ {
+  "id": "train_spider:5880",
+  "db_id": "tracking_share_transactions",
+  "question": "Show the ids of the investors who have at least two transactions.",
+  "query": "SELECT T2.investor_id FROM INVESTORS AS T1 JOIN TRANSACTIONS AS T2 ON T1.investor_id  =  T2.investor_id GROUP BY T2.investor_id HAVING COUNT(*)  >=  2"
+ },
+ {
+  "id": "train_spider:4141",
+  "db_id": "film_rank",
+  "question": "How films are produced by each studio?",
+  "query": "SELECT Studio ,  COUNT(*) FROM film GROUP BY Studio"
+ },
+ {
+  "id": "train_spider:4097",
+  "db_id": "company_employee",
+  "question": "List the names of companies by ascending number of sales.",
+  "query": "SELECT Name FROM company ORDER BY Sales_in_Billion ASC"
+ },
+ {
+  "id": "train_spider:5121",
+  "db_id": "cre_Drama_Workshop_Groups",
+  "question": "Find the city the store named \"FJA Filming\" is in.",
+  "query": "SELECT T1.City_Town FROM Addresses AS T1 JOIN Stores AS T2 ON T1.Address_ID  =  T2.Address_ID WHERE T2.Store_Name  =  \"FJA Filming\""
+ },
+ {
+  "id": "train_spider:4172",
+  "db_id": "cre_Doc_Tracking_DB",
+  "question": "Show the number of documents with document type code CV or BK.",
+  "query": "SELECT count(*) FROM All_documents WHERE document_type_code  =  \"CV\" OR document_type_code  =  \"BK\""
+ },
+ {
+  "id": "train_spider:5857",
+  "db_id": "tracking_share_transactions",
+  "question": "Show the transaction type descriptions and dates if the share count is smaller than 10.",
+  "query": "SELECT T1.transaction_type_description ,  T2.date_of_transaction FROM Ref_Transaction_Types AS T1 JOIN TRANSACTIONS AS T2 ON T1.transaction_type_code  =  T2.transaction_type_code WHERE T2.share_count  <  10"
+ },
+ {
+  "id": "train_spider:3884",
+  "db_id": "insurance_policies",
+  "question": "What are all the distinct details of the customers?",
+  "query": "SELECT DISTINCT customer_details FROM Customers"
+ },
+ {
+  "id": "train_spider:126",
+  "db_id": "bike_1",
+  "question": "How many different bike ids are there?",
+  "query": "SELECT count(DISTINCT bike_id) FROM trip"
+ },
+ {
+  "id": "train_spider:3125",
+  "db_id": "behavior_monitoring",
+  "question": "What are the line 1 of addresses shared by some students and some teachers?",
+  "query": "SELECT T1.line_1 FROM Addresses AS T1 JOIN Students AS T2 ON T1.address_id  =  T2.address_id INTERSECT SELECT T1.line_1 FROM Addresses AS T1 JOIN Teachers AS T2 ON T1.address_id  =  T2.address_id"
+ },
+ {
+  "id": "train_spider:3087",
+  "db_id": "behavior_monitoring",
+  "question": "What are the dates of the assessment notes?",
+  "query": "SELECT date_of_notes FROM Assessment_Notes"
+ },
+ {
+  "id": "train_spider:4578",
+  "db_id": "company_office",
+  "question": "Which industries have both companies with headquarter in \"USA\" and companies with headquarter in \"China\"?",
+  "query": "SELECT Industry FROM Companies WHERE Headquarters  =  \"USA\" INTERSECT SELECT Industry FROM Companies WHERE Headquarters  =  \"China\""
+ },
+ {
+  "id": "train_spider:1555",
+  "db_id": "customers_and_invoices",
+  "question": "Show the account name and other account detail for all accounts by the customer with first name Meaghan and last name Keeling.",
+  "query": "SELECT T1.account_name ,  T1.other_account_details FROM Accounts AS T1 JOIN Customers AS T2 ON T1.customer_id  =  T2.customer_id WHERE T2.customer_first_name  =  \"Meaghan\" AND T2.customer_last_name  =  \"Keeling\""
+ },
+ {
+  "id": "train_spider:3685",
+  "db_id": "baseball_1",
+  "question": "In which year did the least people enter hall of fame?",
+  "query": "SELECT yearid FROM hall_of_fame GROUP BY yearid ORDER BY count(*) ASC LIMIT 1;"
+ },
+ {
+  "id": "train_spider:6852",
+  "db_id": "flight_4",
+  "question": "What is the number of cities in the United States with more than 3 airports?",
+  "query": "SELECT city FROM airports WHERE country  =  'United States' GROUP BY city HAVING count(*)  >  3"
+ },
+ {
+  "id": "train_spider:6861",
+  "db_id": "flight_4",
+  "question": "Find the number of routes and airport name for each source airport, order the results by decreasing number of routes.",
+  "query": "SELECT count(*) ,  T1.name FROM airports AS T1 JOIN routes AS T2 ON T1.apid  =  T2.src_apid GROUP BY T1.name ORDER BY count(*) DESC"
+ },
+ {
+  "id": "train_spider:5138",
+  "db_id": "cre_Drama_Workshop_Groups",
+  "question": "What are the product names with average product price smaller than 1000000?",
+  "query": "SELECT Product_Name FROM PRODUCTS GROUP BY Product_Name HAVING avg(Product_Price)  <  1000000"
+ },
+ {
+  "id": "train_spider:5100",
+  "db_id": "cre_Drama_Workshop_Groups",
+  "question": "Show all the Store_Name of drama workshop groups.",
+  "query": "SELECT Store_Name FROM Drama_Workshop_Groups"
+ },
+ {
+  "id": "train_spider:4240",
+  "db_id": "cre_Doc_Tracking_DB",
+  "question": "Show the ids of the employees who don't authorize destruction for any document.",
+  "query": "SELECT employee_id FROM Employees EXCEPT SELECT Destruction_Authorised_by_Employee_ID FROM Documents_to_be_destroyed"
+ },
+ {
+  "id": "train_spider:136",
+  "db_id": "bike_1",
+  "question": "What is the id of the bike that traveled the most in 94002?",
+  "query": "SELECT bike_id FROM trip WHERE zip_code  =  94002 GROUP BY bike_id ORDER BY COUNT(*) DESC LIMIT 1"
+ },
+ {
+  "id": "train_spider:6846",
+  "db_id": "flight_4",
+  "question": "How many airlines operate out of each country in descending order?",
+  "query": "SELECT country ,  count(*) FROM airlines GROUP BY country ORDER BY count(*) DESC"
+ },
+ {
+  "id": "train_spider:5871",
+  "db_id": "tracking_share_transactions",
+  "question": "Show the average amount of transactions for different lots.",
+  "query": "SELECT T2.lot_id ,  avg(amount_of_transaction) FROM TRANSACTIONS AS T1 JOIN Transactions_Lots AS T2 ON T1.transaction_id  =  T2.transaction_id GROUP BY T2.lot_id"
+ },
+ {
+  "id": "train_spider:2166",
+  "db_id": "formula_1",
+  "question": "What is the forename and surname of the driver with the shortest laptime?",
+  "query": "SELECT T1.forename ,  T1.surname FROM drivers AS T1 JOIN laptimes AS T2 ON T1.driverid = T2.driverid ORDER BY T2.milliseconds LIMIT 1"
+ },
+ {
+  "id": "train_spider:4560",
+  "db_id": "company_office",
+  "question": "What is the stories of highest building?",
+  "query": "SELECT Stories FROM buildings ORDER BY Height DESC LIMIT 1"
+ },
+ {
+  "id": "train_spider:4188",
+  "db_id": "cre_Doc_Tracking_DB",
+  "question": "How many roles are there?",
+  "query": "SELECT count(*) FROM ROLES"
+ },
+ {
+  "id": "train_spider:6871",
+  "db_id": "flight_4",
+  "question": "Return the number of routes with destination airport in Italy operated by the airline with name 'American Airlines'.",
+  "query": "SELECT count(*) FROM routes AS T1 JOIN airports AS T2 ON T1.dst_apid  =  T2.apid JOIN airlines AS T3 ON T1.alid  =  T3.alid WHERE T2.country  =  'Italy' AND T3.name  =  'American Airlines'"
+ },
+ {
+  "id": "train_spider:2014",
+  "db_id": "gas_company",
+  "question": "What are the gas station ids, locations, and manager names for the gas stations ordered by opening year?",
+  "query": "SELECT station_id ,  LOCATION ,  manager_name FROM gas_station ORDER BY open_year"
+ },
+ {
+  "id": "train_spider:6881",
+  "db_id": "flight_4",
+  "question": "Find the busiest source airport that runs most number of routes in China.",
+  "query": "SELECT T1.name FROM airports AS T1 JOIN routes AS T2 ON T1.apid  =  T2.src_apid WHERE T1.country  =  'China' GROUP BY T1.name ORDER BY count(*) DESC LIMIT 1"
+ },
+ {
+  "id": "train_spider:6828",
+  "db_id": "flight_4",
+  "question": "How many routes end in a Canadian airport?",
+  "query": "SELECT count(*) FROM airports AS T1 JOIN routes AS T2 ON T1.apid  =  T2.dst_apid WHERE country  =  'Canada'"
+ },
+ {
+  "id": "train_spider:5168",
+  "db_id": "cre_Drama_Workshop_Groups",
+  "question": "What is the product ID of the most frequently ordered item on invoices?",
+  "query": "SELECT Product_ID FROM INVOICES GROUP BY Product_ID ORDER BY COUNT(*) DESC LIMIT 1"
+ },
+ {
+  "id": "train_spider:3889",
+  "db_id": "insurance_policies",
+  "question": "Count the total number of settlements made.",
+  "query": "SELECT count(*) FROM Settlements"
+ },
+ {
+  "id": "train_spider:1617",
+  "db_id": "customers_and_invoices",
+  "question": "Show the order ids and the number of items in each order.",
+  "query": "SELECT order_id ,  count(*) FROM Order_items GROUP BY order_id"
+ },
+ {
+  "id": "train_spider:4132",
+  "db_id": "film_rank",
+  "question": "Show the distinct director of films with market estimation in the year of 1995.",
+  "query": "SELECT DISTINCT T1.Director FROM film AS T1 JOIN film_market_estimation AS T2 ON T1.Film_ID  =  T2.Film_ID WHERE T2.Year  =  1995"
+ },
+ {
+  "id": "train_spider:5164",
+  "db_id": "cre_Drama_Workshop_Groups",
+  "question": "Show the names of all the clients with no booking.",
+  "query": "SELECT Customer_Name FROM Clients EXCEPT SELECT T2.Customer_Name FROM Bookings AS T1 JOIN Clients AS T2 ON T1.Customer_ID  =  T2.Client_ID"
+ },
+ {
+  "id": "train_spider:5155",
+  "db_id": "cre_Drama_Workshop_Groups",
+  "question": "How many drama workshop groups are there in each city? Return both the city and the count.",
+  "query": "SELECT T1.City_Town ,  count(*) FROM Addresses AS T1 JOIN Drama_Workshop_Groups AS T2 ON T1.Address_ID  =  T2.Address_ID GROUP BY T1.City_Town"
+ },
+ {
+  "id": "train_spider:4230",
+  "db_id": "cre_Doc_Tracking_DB",
+  "question": "Show the location codes with at least 3 documents.",
+  "query": "SELECT location_code FROM Document_locations GROUP BY location_code HAVING count(*)  >=  3"
+ },
+ {
+  "id": "train_spider:3640",
+  "db_id": "baseball_1",
+  "question": "For each year, return the year and the average number of attendance at home games.",
+  "query": "SELECT YEAR ,  avg(attendance) FROM home_game GROUP BY YEAR;"
+ },
+ {
+  "id": "train_spider:1594",
+  "db_id": "customers_and_invoices",
+  "question": "What are the ids and names of accounts with 4 or more transactions?",
+  "query": "SELECT T1.account_id ,  T2.account_name FROM Financial_transactions AS T1 JOIN Accounts AS T2 ON T1.account_id  =  T2.account_id GROUP BY T1.account_id HAVING count(*)  >=  4"
+ },
+ {
+  "id": "train_spider:5093",
+  "db_id": "cre_Drama_Workshop_Groups",
+  "question": "What is the order date of each booking?",
+  "query": "SELECT Order_Date FROM BOOKINGS"
+ },
+ {
+  "id": "train_spider:2029",
+  "db_id": "gas_company",
+  "question": "Show all locations where a gas station for company with market value greater than 100 is located.",
+  "query": "SELECT T3.location FROM station_company AS T1 JOIN company AS T2 ON T1.company_id  =  T2.company_id JOIN gas_station AS T3 ON T1.station_id  =  T3.station_id WHERE T2.market_value  >  100"
+ },
+ {
+  "id": "train_spider:141",
+  "db_id": "bike_1",
+  "question": "What are the ids of stations that are located in San Francisco and have average bike availability above 10.",
+  "query": "SELECT id FROM station WHERE city  =  \"San Francisco\" INTERSECT SELECT station_id FROM status GROUP BY station_id HAVING avg(bikes_available)  >  10"
+ },
+ {
+  "id": "train_spider:4182",
+  "db_id": "cre_Doc_Tracking_DB",
+  "question": "List all location codes and location names.",
+  "query": "SELECT location_code ,  location_name FROM Ref_locations"
+ },
+ {
+  "id": "train_spider:5113",
+  "db_id": "cre_Drama_Workshop_Groups",
+  "question": "Sort the names of products in ascending order of their price.",
+  "query": "SELECT Product_Name FROM Products ORDER BY Product_Price ASC"
+ },
+ {
+  "id": "train_spider:5170",
+  "db_id": "cre_Drama_Workshop_Groups",
+  "question": "What is the description of the service type which offers both the photo product and the film product?",
+  "query": "SELECT T1.Service_Type_Description FROM Ref_Service_Types AS T1 JOIN Services AS T2 ON T1.Service_Type_Code  =  T2.Service_Type_Code WHERE T2.Product_Name  =  'photo' INTERSECT SELECT T1.Service_Type_Description FROM Ref_Service_Types AS T1 JOIN Services AS T2 ON T1.Service_Type_Code  =  T2.Service_Type_Code WHERE T2.Product_Name  =  'film'"
+ },
+ {
+  "id": "train_spider:1893",
+  "db_id": "school_finance",
+  "question": "How many donors have endowment for school named \"Glenn\"?",
+  "query": "SELECT count(DISTINCT T1.donator_name) FROM endowment AS T1 JOIN school AS T2 ON T1.school_id  =  T2.school_id WHERE T2.school_name  =  \"Glenn\""
+ },
+ {
+  "id": "train_spider:128",
+  "db_id": "bike_1",
+  "question": "How many different cities have these stations?",
+  "query": "SELECT count(DISTINCT city) FROM station"
+ },
+ {
+  "id": "train_spider:3710",
+  "db_id": "baseball_1",
+  "question": "Which park did the most people attend in 2008?",
+  "query": "SELECT T2.park_name FROM home_game AS T1 JOIN park AS T2 ON T1.park_id  =  T2.park_id WHERE T1.year = 2008 ORDER BY T1.attendance DESC LIMIT 1;"
+ },
+ {
+  "id": "train_spider:2216",
+  "db_id": "formula_1",
+  "question": "What are the ids and locations of all circuits in France or Belgium?",
+  "query": "SELECT circuitid ,  LOCATION FROM circuits WHERE country = \"France\" OR country = \"Belgium\""
+ },
+ {
+  "id": "train_spider:6879",
+  "db_id": "flight_4",
+  "question": "Find the name of airline which runs the most number of routes.",
+  "query": "SELECT T1.name FROM airlines AS T1 JOIN routes AS T2 ON T1.alid  =  T2.alid GROUP BY T1.name ORDER BY count(*) DESC LIMIT 1"
+ },
+ {
+  "id": "train_spider:1598",
+  "db_id": "customers_and_invoices",
+  "question": "What are the different product colors?",
+  "query": "SELECT DISTINCT product_color FROM Products"
+ },
+ {
+  "id": "train_spider:3681",
+  "db_id": "baseball_1",
+  "question": "List the 3 highest salaries of the players in 2001?",
+  "query": "SELECT salary FROM salary WHERE YEAR  =  2001 ORDER BY salary DESC LIMIT 3;"
+ },
+ {
+  "id": "train_spider:5103",
+  "db_id": "cre_Drama_Workshop_Groups",
+  "question": "What are the minimum, average, and maximum quantities ordered? Check all the invoices.",
+  "query": "SELECT min(Order_Quantity) ,  avg(Order_Quantity) ,  max(Order_Quantity) FROM INVOICES"
+ },
+ {
+  "id": "train_spider:1906",
+  "db_id": "school_finance",
+  "question": "Show the names of schools with a total budget amount greater than 100 or a total endowment greater than 10.",
+  "query": "SELECT T2.school_name FROM budget AS T1 JOIN school AS T2 ON T1.school_id  =  T2.school_id JOIN endowment AS T3 ON T2.school_id  =  T3.school_id GROUP BY T2.school_name HAVING sum(T1.budgeted)  >  100 OR sum(T3.amount)  >  10"
+ },
+ {
+  "id": "train_spider:3679",
+  "db_id": "baseball_1",
+  "question": "How many players were in the team Boston Red Stockings in 2000?",
+  "query": "SELECT count(*) FROM salary AS T1 JOIN team AS T2 ON T1.team_id  =  T2.team_id_br WHERE T2.name  = 'Boston Red Stockings' AND T1.year  =  2000"
+ },
+ {
+  "id": "train_spider:4109",
+  "db_id": "company_employee",
+  "question": "Show the names of companies and the number of employees they have",
+  "query": "SELECT T3.Name ,  COUNT(*) FROM employment AS T1 JOIN people AS T2 ON T1.People_ID  =  T2.People_ID JOIN company AS T3 ON T1.Company_ID  =  T3.Company_ID GROUP BY T3.Name"
+ },
+ {
+  "id": "train_spider:4222",
+  "db_id": "cre_Doc_Tracking_DB",
+  "question": "Show the location code, the starting date and ending data in that location for all the documents.",
+  "query": "SELECT location_code ,  date_in_location_from ,  date_in_locaton_to FROM Document_locations"
+ },
+ {
+  "id": "train_spider:3880",
+  "db_id": "insurance_policies",
+  "question": "With which kind of payment method were the least number of payments processed?",
+  "query": "SELECT Payment_Method_Code FROM Payments GROUP BY Payment_Method_Code ORDER BY count(*) ASC LIMIT 1"
+ },
+ {
+  "id": "train_spider:172",
+  "db_id": "bike_1",
+  "question": "What are the names of all stations that have more than 10 bikes available and are not located in San Jose?",
+  "query": "SELECT T1.name FROM station AS T1 JOIN status AS T2 ON T1.id  =  T2.station_id GROUP BY T2.station_id HAVING avg(bikes_available)  >  10 EXCEPT SELECT name FROM station WHERE city  =  \"San Jose\""
+ },
+ {
+  "id": "train_spider:5118",
+  "db_id": "cre_Drama_Workshop_Groups",
+  "question": "What is the payment method code used by the most orders?",
+  "query": "SELECT payment_method_code FROM INVOICES GROUP BY payment_method_code ORDER BY count(*) DESC LIMIT 1"
+ },
+ {
+  "id": "train_spider:1584",
+  "db_id": "customers_and_invoices",
+  "question": "Return the average, minimum, maximum, and total transaction amounts.",
+  "query": "SELECT avg(transaction_amount) ,  min(transaction_amount) ,  max(transaction_amount) ,   sum(transaction_amount) FROM Financial_transactions"
+ },
+ {
+  "id": "train_spider:5870",
+  "db_id": "tracking_share_transactions",
+  "question": "Show the average amount of transactions for different investors.",
+  "query": "SELECT investor_id ,  avg(amount_of_transaction) FROM TRANSACTIONS GROUP BY investor_id"
+ },
+ {
+  "id": "train_spider:1993",
+  "db_id": "gas_company",
+  "question": "How many gas companies are there?",
+  "query": "SELECT count(*) FROM company"
+ },
+ {
+  "id": "train_spider:4170",
+  "db_id": "cre_Doc_Tracking_DB",
+  "question": "What is the document type code for document type \"Paper\"?",
+  "query": "SELECT document_type_code FROM Ref_document_types WHERE document_type_name  =  \"Paper\""
+ },
+ {
+  "id": "train_spider:2227",
+  "db_id": "formula_1",
+  "question": "Find the id, forename and number of races of all drivers who have at least participated in two races?",
+  "query": "SELECT T1.driverid ,  T1.forename ,  count(*) FROM drivers AS T1 JOIN results AS T2 ON T1.driverid = T2.driverid JOIN races AS T3 ON T2.raceid = T3.raceid GROUP BY T1.driverid HAVING count(*)  >=  2"
+ },
+ {
+  "id": "train_spider:4567",
+  "db_id": "company_office",
+  "question": "Please show the names of the buildings whose status is \"on-hold\", in ascending order of stories.",
+  "query": "SELECT name FROM buildings WHERE Status  =  \"on-hold\" ORDER BY Stories ASC"
+ },
+ {
+  "id": "train_spider:3887",
+  "db_id": "insurance_policies",
+  "question": "Find the policy type the most customers choose.",
+  "query": "SELECT Policy_Type_Code FROM Customer_Policies GROUP BY Policy_Type_Code ORDER BY count(*) DESC LIMIT 1"
+ },
+ {
+  "id": "train_spider:4134",
+  "db_id": "film_rank",
+  "question": "What is the average number of cities of markets with low film market estimate bigger than 10000?",
+  "query": "SELECT avg(T2.Number_cities) FROM film_market_estimation AS T1 JOIN market AS T2 ON T1.Market_ID  =  T2.Market_ID WHERE T1.Low_Estimate  >  10000"
+ },
+ {
+  "id": "train_spider:3636",
+  "db_id": "baseball_1",
+  "question": "Which player has the most all star game experiences? Give me the first name, last name and id of the player, as well as the number of times the player participated in all star game.",
+  "query": "SELECT T1.name_first , T1.name_last ,  T1.player_id ,   count(*) FROM player AS T1 JOIN all_star AS T2 ON T1.player_id  =  T2.player_id GROUP BY T1.player_id ORDER BY count(*) DESC LIMIT 1;"
+ },
+ {
+  "id": "train_spider:5135",
+  "db_id": "cre_Drama_Workshop_Groups",
+  "question": "Find the names of the workshop groups where services with product name \"film\" are performed.",
+  "query": "SELECT T1.Store_Phone ,  T1.Store_Email_Address FROM Drama_Workshop_Groups AS T1 JOIN Services AS T2 ON T1.Workshop_Group_ID  =  T2.Workshop_Group_ID WHERE T2.Product_Name  =  \"film\""
+ },
+ {
+  "id": "train_spider:1620",
+  "db_id": "customers_and_invoices",
+  "question": "How many distinct order ids correspond to each product?",
+  "query": "SELECT product_id ,  count(DISTINCT order_id) FROM Order_items GROUP BY product_id"
+ },
+ {
+  "id": "train_spider:3868",
+  "db_id": "insurance_policies",
+  "question": "How many settlements were made on the claim with the most recent claim settlement date? List the number and the claim id.",
+  "query": "SELECT count(*) ,  T1.claim_id FROM Claims AS T1 JOIN Settlements AS T2 ON T1.claim_id  =  T2.claim_id GROUP BY T1.claim_id ORDER BY T1.Date_Claim_Settled DESC LIMIT 1"
+ },
+ {
+  "id": "train_spider:5852",
+  "db_id": "tracking_share_transactions",
+  "question": "Show the average amount of transactions with type code \"SALE\".",
+  "query": "SELECT avg(amount_of_transaction) FROM TRANSACTIONS WHERE transaction_type_code  =  \"SALE\""
+ },
+ {
+  "id": "train_spider:3098",
+  "db_id": "behavior_monitoring",
+  "question": "Find the maximum and minimum monthly rental for all student addresses.",
+  "query": "SELECT max(monthly_rental) ,  min(monthly_rental) FROM Student_Addresses"
+ },
+ {
+  "id": "train_spider:4155",
+  "db_id": "film_rank",
+  "question": "Which studios have an average gross of over 4500000?",
+  "query": "SELECT Studio FROM film GROUP BY Studio HAVING avg(Gross_in_dollar)  >=  4500000"
+ },
+ {
+  "id": "train_spider:3110",
+  "db_id": "behavior_monitoring",
+  "question": "What are the code and description of the most frequent behavior incident type?",
+  "query": "SELECT T1.incident_type_code ,  T2.incident_type_description FROM Behavior_Incident AS T1 JOIN Ref_Incident_Type AS T2 ON T1.incident_type_code  =  T2.incident_type_code GROUP BY T1.incident_type_code ORDER BY count(*) DESC LIMIT 1"
+ },
+ {
+  "id": "train_spider:4581",
+  "db_id": "company_office",
+  "question": "Show the headquarters shared by more than two companies.",
+  "query": "SELECT Headquarters FROM Companies GROUP BY Headquarters HAVING COUNT(*)  >  2"
+ },
+ {
+  "id": "train_spider:5144",
+  "db_id": "cre_Drama_Workshop_Groups",
+  "question": "What are the actual delivery dates of orders with quantity 1?",
+  "query": "SELECT T1.Actual_Delivery_Date FROM Customer_Orders AS T1 JOIN ORDER_ITEMS AS T2 ON T1.Order_ID  =  T2.Order_ID WHERE T2.Order_Quantity  =  1"
+ },
+ {
+  "id": "train_spider:4547",
+  "db_id": "company_office",
+  "question": "What are the names of companies whose headquarters are not \"USA\"?",
+  "query": "SELECT name FROM Companies WHERE Headquarters != 'USA'"
+ },
+ {
+  "id": "train_spider:6836",
+  "db_id": "flight_4",
+  "question": "For the airline ids with the top 10 most routes operated, what are their names?",
+  "query": "SELECT T1.name ,  T2.alid FROM airlines AS T1 JOIN routes AS T2 ON T1.alid  =  T2.alid GROUP BY T2.alid ORDER BY count(*) DESC LIMIT 10"
+ },
+ {
+  "id": "train_spider:4220",
+  "db_id": "cre_Doc_Tracking_DB",
+  "question": "Show the location name for document \"Robin CV\".",
+  "query": "SELECT T3.location_name FROM All_documents AS T1 JOIN Document_locations AS T2 ON T1.document_id  =  T2.document_id JOIN Ref_locations AS T3 ON T2.location_code  =  T3.location_code WHERE T1.document_name  =  \"Robin CV\""
+ },
+ {
+  "id": "train_spider:3893",
+  "db_id": "insurance_policies",
+  "question": "Which customers do not have any policies? Find the details of these customers.",
+  "query": "SELECT customer_details FROM Customers EXCEPT SELECT T1.customer_details FROM Customers AS T1 JOIN Customer_Policies AS T2 ON T1.customer_id  =  T2.customer_id"
+ },
+ {
+  "id": "train_spider:1894",
+  "db_id": "school_finance",
+  "question": "List each donator name and the amount of endowment in descending order of the amount of endowment.",
+  "query": "SELECT donator_name ,  sum(amount) FROM endowment GROUP BY donator_name ORDER BY sum(amount) DESC"
+ },
+ {
+  "id": "train_spider:2033",
+  "db_id": "gas_company",
+  "question": "order all gas station locations by the opening year.",
+  "query": "SELECT LOCATION FROM gas_station ORDER BY open_year"
+ },
+ {
+  "id": "train_spider:2180",
+  "db_id": "formula_1",
+  "question": "What is the id and first name of all the drivers who participated in the Australian Grand Prix and the Chinese Grand Prix?",
+  "query": "SELECT T2.driverid ,  T3.forename FROM races AS T1 JOIN results AS T2 ON T1.raceid = T2.raceid JOIN drivers AS T3 ON T2.driverid  =  T3.driverid WHERE T1.name = \"Australian Grand Prix\" INTERSECT SELECT T2.driverid ,  T3.forename FROM races AS T1 JOIN results AS T2 ON T1.raceid = T2.raceid JOIN drivers AS T3 ON T2.driverid  =  T3.driverid WHERE T1.name = \"Chinese Grand Prix\""
+ },
+ {
+  "id": "train_spider:6804",
+  "db_id": "flight_4",
+  "question": "What are the names of the airports in the city of Goroka?",
+  "query": "SELECT name FROM airports WHERE city  =  'Goroka'"
+ },
+ {
+  "id": "train_spider:2200",
+  "db_id": "formula_1",
+  "question": "What are the first names of all the different drivers in alphabetical order?",
+  "query": "SELECT DISTINCT forename FROM drivers ORDER BY forename ASC"
+ },
+ {
+  "id": "train_spider:2011",
+  "db_id": "gas_company",
+  "question": "Show headquarters with at least two companies in the banking industry.",
+  "query": "SELECT headquarters FROM company WHERE main_industry  =  'Banking' GROUP BY headquarters HAVING count(*)  >=  2"
+ },
+ {
+  "id": "train_spider:2199",
+  "db_id": "formula_1",
+  "question": "List the forenames of all distinct drivers in alphabetical order?",
+  "query": "SELECT DISTINCT forename FROM drivers ORDER BY forename ASC"
+ },
+ {
+  "id": "train_spider:6822",
+  "db_id": "flight_4",
+  "question": "How many airports' names have the word Interanation in them?",
+  "query": "SELECT count(*) FROM airports WHERE name LIKE '%International%'"
+ },
+ {
+  "id": "train_spider:6817",
+  "db_id": "flight_4",
+  "question": "Find the name of airports whose altitude is between -50 and 50.",
+  "query": "SELECT name FROM airports WHERE elevation BETWEEN -50 AND 50"
+ }
+]
