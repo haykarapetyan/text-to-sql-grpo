@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.png binary
+*.sqlite binary
+*.safetensors binary
+*.zip binary
