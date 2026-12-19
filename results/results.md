@@ -51,4 +51,7 @@ so an empty-result query earns reward 1 there: a possible reward-hacking route. 
   × 8 completions; 2000 prompts ≈ 500 steps per epoch.
 - **Checkpoints evaluated as LoRA adapters in vLLM** (no merge per checkpoint): the base model is
   loaded once and all checkpoints of a run are scored in one call.
+- **No prompt truncation**: TRL 1.20 has no `max_prompt_length` in `GRPOConfig`. Prompt lengths
+  (Qwen tokenizer, chat template): median ≈ 300 tokens, max 2202 (val), 928 (test), 1454 (train).
+  `vllm_max_model_length: 4096` ≥ 2202 + 512, so no schema is cut in training or evaluation.
 - **Python 3.12 locally** (3.14 also installed, but not all packages support it yet).
