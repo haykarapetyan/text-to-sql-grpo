@@ -55,6 +55,16 @@ Same prompt, greedy decoding, max 512 new tokens, vLLM 0.35.0. Model `Qwen/Qwen2
   queries runs 5 s with only ~3 M instructions (time goes into sorting/auto-index inside single opcodes).
 - Modal credits: ≈ $0.5 (image build, model download, two evaluation calls).
 
+### 2026-12-20 — smoke test, attempt 1: failed
+
+- `modal run modal_app.py::train --config smoke` failed at step 0: transformers 5.25.1 enables Hub
+  kernels by default and, on `model.train()`, tries to fetch `kernels-community/rotary` from the Hub,
+  which fails with `HF_HUB_OFFLINE=1`.
+- Tried uninstalling `kernels`: model loading then fails (`use_kernels` defaults to True).
+- Fix: `USE_HUB_KERNELS=0` in the image env → models load with `use_kernels=False` (plain PyTorch).
+  Verified with `check_train_step` (offline LoRA forward/backward in train mode on L40S).
+- Modal credits: ≈ $0.2.
+
 ## Decisions
 
 - **Splits by database, not by row**: prevents schema/value memorization from leaking into val/test.

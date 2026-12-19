@@ -33,6 +33,9 @@ image = (
     modal.Image.debian_slim(python_version="3.12")
     .pip_install("trl[vllm,peft]==1.20.0", "pyyaml", "datasets")
     .env({
+        # transformers 5.25 enables Hub kernels by default and fetches them on model.train(),
+        # which fails offline; with this flag models load with use_kernels=False (plain PyTorch).
+        "USE_HUB_KERNELS": "0",
         "HF_HOME": f"{VOL_PATH}/hf",
         "HF_HUB_OFFLINE": "1",           # no network dependency during training/eval
         "SPIDER_DB_ROOT": f"{VOL_PATH}/data/database",
@@ -123,6 +126,26 @@ def merge(run: str = "binary", checkpoint: str = "final"):
     do_merge(MODEL_DIR, str(Path(RUNS_DIR, run, checkpoint)), out)
     volume.commit()
     print("merged ->", out)
+
+
+@app.function(gpu=GPU, timeout=15 * 60, volumes={VOL_PATH: volume})
+def check_train_step():
+    """Cheap pre-flight: offline imports and one LoRA forward/backward in train mode."""
+    import torch
+    import trl  # noqa: F401
+    import vllm  # noqa: F401
+    from peft import LoraConfig, get_peft_model
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+    tok = AutoTokenizer.from_pretrained(MODEL_DIR)
+    model = AutoModelForCausalLM.from_pretrained(MODEL_DIR, torch_dtype=torch.bfloat16).cuda()
+    model = get_peft_model(model, LoraConfig(r=16, lora_alpha=32, target_modules="all-linear",
+                                             task_type="CAUSAL_LM"))
+    model.train()
+    batch = tok(["SELECT count(*) FROM singer"], return_tensors="pt").to("cuda")
+    loss = model(**batch, labels=batch["input_ids"]).loss
+    loss.backward()
+    print(f"ok: loss={loss.item():.3f}, trl={trl.__version__}, vllm={vllm.__version__}")
 
 
 @app.function(timeout=10 * 60)
