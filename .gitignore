@@ -20,7 +20,6 @@ outputs/
 .modal.toml
 
 # Local tooling
-.claude/
 .vscode/
 wandb/
 flagged/
