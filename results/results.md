@@ -35,6 +35,26 @@ and any query with an empty result matches them. 4 % of train examples have an e
 so an empty-result query earns reward 1 there: a possible reward-hacking route. We track
 `empty_match` in every evaluation.
 
+### 2026-12-20 — baseline (no training), Modal L40S
+
+Same prompt, greedy decoding, max 512 new tokens, vLLM 0.35.0. Model `Qwen/Qwen2.5-Coder-1.5B-Instruct`
+@ `2e1fd397`. Files: `results/{test,val}_base.jsonl` and `.summary.json`.
+
+| split | n | execution accuracy | has SQL block | executable | empty_match | timeouts | mean tokens | truncated at 512 |
+|---|---|---|---|---|---|---|---|---|
+| test | 500 | **0.502** | 1.000 | 0.746 | 21 | 1 | 205 | 1 |
+| val | 200 | **0.500** | 1.000 | 0.770 | 4 | 1 | 212 | 0 |
+
+- Main failure: `no such column` (116 of 127 non-executable on test, 39 of 46 on val) — schema
+  linking errors, i.e. what an execution reward can directly fix.
+- 21 of 28 test examples with an empty gold result are matched; part of those 21 may be chance
+  (see shortcut check: empty query alone gives 0.056).
+- **Timeout is machine-dependent.** Re-scoring the same test predictions on the laptop gives 0.498
+  (3 queries on `wta_1` take 2.8–3.0 s locally and < 2 s on Modal). All reported numbers are scored
+  on Modal. Counting SQLite VM instructions is not a usable deterministic substitute: one of these
+  queries runs 5 s with only ~3 M instructions (time goes into sorting/auto-index inside single opcodes).
+- Modal credits: ≈ $0.5 (image build, model download, two evaluation calls).
+
 ## Decisions
 
 - **Splits by database, not by row**: prevents schema/value memorization from leaking into val/test.
