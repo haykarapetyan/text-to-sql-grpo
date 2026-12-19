@@ -13,7 +13,7 @@ from pathlib import Path
 DB_ROOT = Path(os.environ.get(
     "SPIDER_DB_ROOT", Path(__file__).resolve().parents[1] / "data" / "spider_data" / "database"))
 
-TIMEOUT_S = 2.0
+TIMEOUT_S = 5.0  # wall clock; 2 s made borderline queries machine-dependent
 MAX_ROWS = 10_000
 FLOAT_DIGITS = 6
 
@@ -163,11 +163,18 @@ def evaluate_completion(text: str, gold_query: str, path: str) -> dict:
 
 # ---------------------------------------------------------------- rewards (trl.GRPOTrainer)
 
+# Cumulative wall time spent in reward functions; read and reset by the training callback.
+REWARD_TIME = {"seconds": 0.0, "calls": 0}
+
+
 def _rewards(completions, gold_query, db_id, score_fn):
+    t0 = time.perf_counter()
     scores = []
     for comp, gq, dbi in zip(completions, gold_query, db_id):
         res = evaluate_completion(completion_text(comp), gq, str(db_path(dbi)))
         scores.append(score_fn(res))
+    REWARD_TIME["seconds"] += time.perf_counter() - t0
+    REWARD_TIME["calls"] += 1
     return scores
 
 

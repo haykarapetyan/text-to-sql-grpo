@@ -105,6 +105,25 @@ def evaluate(split: str = "test", run: str = "", checkpoints: str = "final", mod
     return summaries
 
 
+@app.function(gpu=GPU, timeout=30 * 60, **common)
+def rescore(tags: str = "test_base,val_base"):
+    """Re-score saved predictions with the current sql_utils. Timeouts are wall-clock, so official
+    numbers are scored on the same container type as evaluate/train (GPU unused, same host CPU)."""
+    from src.evaluate import save, score, summarize
+
+    volume.reload()
+    out = {}
+    for tag in [t.strip() for t in tags.split(",") if t.strip()]:
+        rows = [json.loads(l) for l in open(Path(RESULTS_DIR, f"{tag}.jsonl"), encoding="utf-8")]
+        ex = [{"id": r["id"], "db_id": r["db_id"], "question": r["question"], "query": r["gold"]} for r in rows]
+        recs = score(ex, [r["completion"] for r in rows], [r.get("n_tokens") for r in rows])
+        out[tag] = summarize(recs)
+        save(recs, out[tag], Path(RESULTS_DIR, tag))
+        print(tag, json.dumps(out[tag]), flush=True)
+    volume.commit()
+    return out
+
+
 @app.function(gpu=GPU, timeout=8 * 60 * 60, **common)
 def train(config: str = "smoke"):
     from src.train_grpo import load_config, train as run_train

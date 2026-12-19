@@ -10,7 +10,7 @@ from typing import Callable
 import yaml
 
 from src.evaluate import load_split, messages_for
-from src.sql_utils import REWARDS
+from src.sql_utils import REWARD_TIME, REWARDS
 
 
 def load_config(path: Path | str) -> dict:
@@ -82,13 +82,24 @@ def train(cfg: dict, model_path: str, splits_dir: Path, output_dir: Path,
             if on_save is not None:
                 on_save()
 
+    class RewardTiming(TrainerCallback):
+        """Adds reward_time_s (time in reward functions since the previous log) to log_history,
+        next to TRL's own step_time, to see what share of a step SQL execution takes."""
+        def on_log(self, args, state, control, logs=None, **kwargs):
+            if state.log_history:
+                state.log_history[-1]["reward_time_s"] = REWARD_TIME["seconds"]
+                state.log_history[-1]["reward_calls"] = REWARD_TIME["calls"]
+                print(f"step {state.global_step}: reward_time_s={REWARD_TIME['seconds']:.2f} "
+                      f"step_time={state.log_history[-1].get('step_time')}", flush=True)
+            REWARD_TIME["seconds"], REWARD_TIME["calls"] = 0.0, 0
+
     trainer = GRPOTrainer(
         model=model_path,
         reward_funcs=REWARDS[cfg["reward"]],
         args=args,
         train_dataset=build_dataset(splits_dir, cfg),
         peft_config=lora,
-        callbacks=[CommitOnSave()],
+        callbacks=[CommitOnSave(), RewardTiming()],
     )
     # Retries on Modal resume from the last saved checkpoint instead of restarting.
     last = get_last_checkpoint(str(output_dir)) if output_dir.exists() else None

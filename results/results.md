@@ -65,6 +65,35 @@ Same prompt, greedy decoding, max 512 new tokens, vLLM 0.35.0. Model `Qwen/Qwen2
   Verified with `check_train_step` (offline LoRA forward/backward in train mode on L40S).
 - Modal credits: ≈ $0.2.
 
+### 2026-12-20 — timeout raised to 5 s; official scoring only on Modal
+
+- Decision: SQL timeout 2 s → **5 s** for rewards and evaluation, to give margin for CPU contention
+  during training (vLLM generation and reward computation share the container).
+- **Known limitation:** timeouts are wall-clock and the laptop is ≈ 3–4× slower than the Modal
+  L40S host CPU (e.g. `dev:437` on `wta_1`: ≈ 7 s locally, < 2 s on Modal). Re-scoring the same
+  test predictions locally differs on 3 of 500 queries (all on `wta_1`). Therefore **all official
+  numbers are scored on Modal** (`evaluate`, or `rescore` for saved predictions, on the same L40S
+  container type as training). Local re-scoring is only a sanity check.
+- Splits are unchanged: they were built with the 2 s filter (4 gold queries dropped for timeout);
+  rebuilding would change the evaluated examples.
+- Baseline re-scored on Modal (`modal_app.py::rescore`, saved predictions, 5 s): **identical** to the
+  2 s numbers — test 0.502 (1 timeout), val 0.500 (1 timeout). The table above stays valid.
+
+### 2026-12-20 — smoke test, attempt 2: passed
+
+`configs/smoke.yaml` (binary reward, 20 train examples, 10 steps, save every 5), seed 42, 5 s timeout.
+- `checkpoint-5`, `checkpoint-10` and `final` present in the volume (adapter, optimizer, trainer_state).
+- Step time 5.4–11.4 s (mean ≈ 8 s); 10 steps in ≈ 1.5 min after start-up.
+- **Reward time ≈ 0.02 s per step (≈ 0.25 % of a step)** → no need to parallelize SQL execution.
+- Reward per step 0.22–0.69, `frac_reward_zero_std` 0–0.5, mean completion length 160–290 tokens:
+  enough within-group variance for a learning signal.
+- Modal credits for both smoke attempts and pre-flight checks: ≈ $0.5.
+
+### 2026-12-20 — full `binary` run started
+
+`modal run --detach modal_app.py::train --config binary`, seed 42, 2000 train examples, ≈ 500 steps.
+Estimated cost $2.5–3 (≈ 1.3 h L40S), up to ≈ $5 if completions get longer.
+
 ## Decisions
 
 - **Splits by database, not by row**: prevents schema/value memorization from leaking into val/test.
