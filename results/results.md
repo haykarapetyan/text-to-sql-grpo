@@ -93,6 +93,39 @@ Same prompt, greedy decoding, max 512 new tokens, vLLM 0.35.0. Model `Qwen/Qwen2
 
 `modal run --detach modal_app.py::train --config binary`, seed 42, 2000 train examples, ≈ 500 steps.
 Estimated cost $2.5–3 (≈ 1.3 h L40S), up to ≈ $5 if completions get longer.
+Modal app `ap-YqpSkYD4mxZdi0guTdT3Sp`.
+
+Early metrics (from `checkpoint-100/trainer_state.json`, means over 20-step blocks):
+
+| steps | reward | reward_std | frac_reward_zero_std | mean length | entropy | step time |
+|---|---|---|---|---|---|---|
+| 1–20 | 0.352 | 0.469 | 0.29 | 213 | 0.370 | 7.2 s |
+| 21–40 | 0.397 | 0.476 | 0.31 | 170 | 0.379 | 7.2 s |
+| 41–60 | 0.444 | 0.461 | 0.23 | 150 | 0.361 | 7.0 s |
+| 61–80 | 0.422 | 0.466 | 0.46 | 136 | 0.354 | 7.2 s |
+| 81–100 | 0.534 | 0.463 | 0.31 | 134 | 0.325 | 6.3 s |
+
+Training reward rises (0.35 → 0.53); completions get shorter (213 → 134 tokens) and entropy slowly
+decreases — to watch: shorter reasoning may be fine for SQL, or an early sign of collapse.
+Training reward is on train databases; the real check is val accuracy per checkpoint.
+
+### 2026-12-20 — full `partial` run started (in parallel)
+
+Started after `binary` passed the 20–30-step check (reward not falling, `frac_reward_zero_std`
+far from 1, no errors). `modal run --detach modal_app.py::train --config partial`, seed 42,
+app `ap-hSMxQObHksuirgXVzEdgXn`. Same estimate: ≈ $2.5–3.
+
+| steps | reward | reward_std | frac_reward_zero_std | mean length | entropy | step time |
+|---|---|---|---|---|---|---|
+| 1–10 | 0.349 | 0.432 | 0.07 | 229 | 0.364 | 8.0 s |
+| 11–20 | 0.473 | 0.464 | 0.12 | 194 | 0.377 | 6.7 s |
+| 21–30 | 0.422 | 0.446 | 0.10 | 190 | 0.362 | 7.4 s |
+| 31–40 | 0.481 | 0.437 | 0.07 | 182 | 0.358 | 7.5 s |
+| 41–50 | 0.474 | 0.428 | 0.10 | 187 | 0.353 | 7.4 s |
+
+`partial` reward is not comparable with `binary` reward in absolute value (it includes 0.2 for
+executable queries). As expected, partial credit leaves far fewer groups with zero reward variance
+(0.07–0.12 vs 0.23–0.46), i.e. more prompts give a gradient.
 
 ## Decisions
 
