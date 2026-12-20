@@ -116,10 +116,12 @@ def val_points(val_dir: Path, run: str):
 
 
 def plot_val(runs: list[str], val_dir: Path, out: Path):
-    base_f = val_dir / "val_base.summary.json"
-    fig, ax = plt.subplots(figsize=(7, 3.2))
+    fig, ax = plt.subplots(figsize=(7, 3.6))
     style(ax)
-    base = json.loads(base_f.read_text())["execution_accuracy"] if base_f.exists() else None
+    # Untrained baselines of each model size, as dashed reference lines.
+    bases = [(lbl, json.loads((val_dir / f"val_{tag}.summary.json").read_text())["execution_accuracy"])
+             for tag, lbl in (("base", "base 1.5B"), ("base-3b", "base 3B"))
+             if (val_dir / f"val_{tag}.summary.json").exists()]
     for i, run in enumerate(runs):
         pts = val_points(val_dir, run)
         if not pts:
@@ -130,9 +132,9 @@ def plot_val(runs: list[str], val_dir: Path, out: Path):
                 label=f"{run} (selected: step {x[best]}, {y[best]:.3f})")
         ax.plot(x[best], y[best], marker="o", markersize=11, markerfacecolor="none",
                 markeredgecolor=SERIES[i], markeredgewidth=2)
-    if base is not None:
-        ax.axhline(base, color=TEXT2, linewidth=1, linestyle="--")
-        ax.annotate(f"base model {base:.3f}", (ax.get_xlim()[1], base), xytext=(-2, 4),
+    for lbl, b in bases:
+        ax.axhline(b, color=TEXT2, linewidth=1, linestyle="--")
+        ax.annotate(f"{lbl} {b:.3f}", (ax.get_xlim()[1], b), xytext=(-2, 4),
                     textcoords="offset points", ha="right", fontsize=8, color=TEXT2)
     ax.set_title("Val execution accuracy by checkpoint (n = 200; eval noise ≈ ±1.5 pp)",
                  loc="left", fontsize=10, color=TEXT)
