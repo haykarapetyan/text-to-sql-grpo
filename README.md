@@ -66,3 +66,22 @@ modal volume get text2sql /models/binary_3b-checkpoint-500-merged models/   # op
 `app/examples.json` holds test questions checked live on this setup, in two groups: 1.5B GRPO right
 and 1.5B base wrong; 3B (4-bit) GRPO right and 1.5B base wrong
 (`python app/check_examples.py --ids ...` re-checks candidates and measures time and GPU memory).
+
+## Web demo on Modal (3B GRPO, bf16, vLLM on L4)
+
+`demo_modal.py` serves the same Gradio interface for the 3B GRPO binary model (2 epochs, global step
+550) merged in bf16, with vLLM on one L4 — the same setting as the reported numbers. Two modes:
+one answer (greedy) and voting over 8 samples (T = 0.7, most frequent execution result wins).
+At most one container; it stops after 5 minutes without requests, so idle time costs nothing.
+
+```bash
+modal run modal_app.py::merge --run binary_3b_ep2 --checkpoint checkpoint-50 --model 3b   # once
+modal secret create text2sql-demo DEMO_PASSWORD=<password> --force   # user name in the login form: demo
+modal deploy demo_modal.py        # prints the URL
+modal app stop text2sql-demo      # take it down
+```
+
+Cold start (first request after idle) ≈ 2.5 min, of which ≈ 2 min is vLLM loading the model; then
+≈ 2–5 s per answer in greedy mode and ≈ 2–9 s with voting. A changed password is picked up by the next
+container (after 5 idle minutes, or after `modal deploy` again). `app/examples_modal.json` holds
+questions checked on the deployed demo.

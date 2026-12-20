@@ -365,6 +365,23 @@ statistically indistinguishable from binary.
   would not be measured like the report).
 - Verified through the running app (`gradio_client`): 3B 4-bit on dev:56 → correct.
 
+### 2026-12-20 — web demo on Modal (3B GRPO 2 epochs, bf16, L4)
+
+- `modal run modal_app.py::merge --run binary_3b_ep2 --checkpoint checkpoint-50 --model 3b` →
+  `/models/binary_3b_ep2-checkpoint-50-merged`.
+- `demo_modal.py` (app `text2sql-demo`, `modal deploy`): Gradio UI from `app/demo.py` (refactored:
+  `build_app` takes an answer function) + vLLM on L4, `max_containers=1`, `scaledown_window=300`,
+  password from Modal Secret `text2sql-demo` (`DEMO_PASSWORD`, user `demo`). Modes: greedy and voting over
+  8 samples (`src/vote.py` rule, sampling seed 0).
+- Measured: cold start ≈ 150 s to the first page (vLLM load 112–120 s inside the container); warm page
+  1.4 s; per answer 2.3–5.2 s greedy, 2.3–8.8 s voting (8 test questions). Wrong password rejected.
+- **L4 ≠ L40S greedy:** of the 4 "greedy wrong, voting right" questions taken from the official run,
+  2 (dev:711, dev:427) were already right with greedy on L4 — numerical differences between GPUs change
+  some greedy answers. Voting examples were therefore re-checked on the deployed demo: dev:53, dev:279,
+  dev:708, dev:166 — greedy wrong, voting right, identical in 2 repeated runs (`app/examples_modal.json`).
+  For 3 other candidates (dev:353, dev:943, dev:6) voting was also wrong on L4.
+- Cost: L4 ≈ $0.8/h while a container runs; a session ≈ cold start + use + 5 min idle. Deploy + tests ≈ $0.3.
+
 ### 2026-12-20 — execution voting and pass@8 (inference only, no training)
 
 Protocol (`src/vote.py`, `modal_app.py::vote`): 8 samples per question, temperature 0.7, same prompt,
