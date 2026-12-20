@@ -24,7 +24,7 @@ TEXT, TEXT2, GRID = "#191919", "#666666", "#e6e6e6"
 
 # (key in log_history, panel title); the first matching key is used.
 METRICS = [
-    (["reward"], "Mean reward"),
+    (["reward"], "Mean training reward (partial includes 0.2 for executable: not comparable in level)"),
     (["reward_std"], "Reward std within group"),
     (["frac_reward_zero_std"], "Share of groups with zero reward std"),
     (["completions/mean_length"], "Mean completion length, tokens"),
@@ -50,6 +50,19 @@ def smooth(y: np.ndarray, w: int) -> np.ndarray:
     return np.convolve(pad, k, mode="valid")
 
 
+def place_end_labels(ax, ends, min_gap_frac: float = 0.09):
+    """Direct labels at line ends, pushed apart vertically so they never overlap."""
+    lo, hi = ax.get_ylim()
+    gap = (hi - lo) * min_gap_frac
+    ends = sorted(ends)
+    for k in range(1, len(ends)):
+        if ends[k][0] - ends[k - 1][0] < gap:
+            ends[k][0] = ends[k - 1][0] + gap
+    for y, x, name in ends:
+        ax.annotate(name, (x, y), xytext=(4, 0), textcoords="offset points",
+                    fontsize=8, color=TEXT, va="center", annotation_clip=False)
+
+
 def load_history(path: str) -> list[dict]:
     return json.loads(Path(path).read_text(encoding="utf-8"))["log_history"]
 
@@ -69,6 +82,7 @@ def plot_training(runs: dict[str, str], out: Path, window: int = 20):
     for ax, (keys, title) in zip(axes, METRICS):
         style(ax)
         ax.set_title(title, loc="left", fontsize=10, color=TEXT)
+        ends = []
         for i, (name, h) in enumerate(hist.items()):
             s = series(h, keys)
             if s is None:
@@ -77,8 +91,8 @@ def plot_training(runs: dict[str, str], out: Path, window: int = 20):
             ax.plot(x, y, color=SERIES[i], linewidth=1, alpha=0.25)
             ys = smooth(y, window)
             ax.plot(x, ys, color=SERIES[i], linewidth=2, label=name)
-            ax.annotate(name, (x[-1], ys[-1]), xytext=(4, 0), textcoords="offset points",
-                        fontsize=8, color=TEXT, va="center")
+            ends.append([ys[-1], x[-1], name])
+        place_end_labels(ax, ends)
     axes[-1].set_xlabel("optimizer step", color=TEXT2, fontsize=9)
     if len(hist) > 1:
         axes[0].legend(frameon=False, fontsize=8, loc="lower right")
@@ -91,10 +105,13 @@ def plot_training(runs: dict[str, str], out: Path, window: int = 20):
 
 
 def val_points(val_dir: Path, run: str):
+    """Only the fixed first evaluation call per checkpoint (repeat files like *_rep2 are excluded)."""
     pts = []
+    pat = re.compile(rf"val_{re.escape(run)}_checkpoint-(\d+)\.summary\.json$")
     for f in val_dir.glob(f"val_{run}_checkpoint-*.summary.json"):
-        step = int(re.search(r"checkpoint-(\d+)", f.name).group(1))
-        pts.append((step, json.loads(f.read_text())["execution_accuracy"]))
+        m = pat.match(f.name)
+        if m:
+            pts.append((int(m.group(1)), json.loads(f.read_text())["execution_accuracy"]))
     return sorted(pts)
 
 
@@ -102,24 +119,26 @@ def plot_val(runs: list[str], val_dir: Path, out: Path):
     base_f = val_dir / "val_base.summary.json"
     fig, ax = plt.subplots(figsize=(7, 3.2))
     style(ax)
-    if base_f.exists():
-        b = json.loads(base_f.read_text())["execution_accuracy"]
-        ax.axhline(b, color=TEXT2, linewidth=1, linestyle="--")
-        ax.annotate(f"base model {b:.3f}", (0, b), xytext=(2, 4), textcoords="offset points",
-                    fontsize=8, color=TEXT2)
+    base = json.loads(base_f.read_text())["execution_accuracy"] if base_f.exists() else None
     for i, run in enumerate(runs):
         pts = val_points(val_dir, run)
         if not pts:
             continue
         x, y = zip(*pts)
-        ax.plot(x, y, color=SERIES[i], linewidth=2, marker="o", markersize=4, label=run)
-        best = int(np.argmax(y))
-        ax.annotate(f"{run}: best {y[best]:.3f} @ {x[best]}", (x[best], y[best]),
-                    xytext=(0, 8), textcoords="offset points", ha="center", fontsize=8, color=TEXT)
-    ax.set_title("Val execution accuracy by checkpoint", loc="left", fontsize=10, color=TEXT)
+        best = int(np.argmax(y))  # first maximum = earliest checkpoint on ties (selection rule)
+        ax.plot(x, y, color=SERIES[i], linewidth=2, marker="o", markersize=4,
+                label=f"{run} (selected: step {x[best]}, {y[best]:.3f})")
+        ax.plot(x[best], y[best], marker="o", markersize=11, markerfacecolor="none",
+                markeredgecolor=SERIES[i], markeredgewidth=2)
+    if base is not None:
+        ax.axhline(base, color=TEXT2, linewidth=1, linestyle="--")
+        ax.annotate(f"base model {base:.3f}", (ax.get_xlim()[1], base), xytext=(-2, 4),
+                    textcoords="offset points", ha="right", fontsize=8, color=TEXT2)
+    ax.set_title("Val execution accuracy by checkpoint (n = 200; eval noise ≈ ±1.5 pp)",
+                 loc="left", fontsize=10, color=TEXT)
     ax.set_xlabel("optimizer step", color=TEXT2, fontsize=9)
-    if len(runs) > 1:
-        ax.legend(frameon=False, fontsize=8, loc="lower right")
+    if len(ax.get_legend_handles_labels()[0]) > 1:
+        ax.legend(frameon=False, fontsize=8, loc="upper left")
     fig.tight_layout()
     out.mkdir(parents=True, exist_ok=True)
     fig.savefig(out / "val_accuracy.png", dpi=200)

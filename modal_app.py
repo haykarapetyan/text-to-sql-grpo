@@ -74,7 +74,8 @@ def _checkpoints(run: str, which: str) -> list[str]:
 
 
 @app.function(gpu=GPU, timeout=2 * 60 * 60, **common)
-def evaluate(split: str = "test", run: str = "", checkpoints: str = "final", model_dir: str = ""):
+def evaluate(split: str = "test", run: str = "", checkpoints: str = "final", model_dir: str = "",
+             tag_suffix: str = ""):
     """Greedy evaluation of the base model (no --run), LoRA checkpoints of a run, or a merged model dir."""
     from vllm import LLM
     from vllm.lora.request import LoRARequest
@@ -94,7 +95,7 @@ def evaluate(split: str = "test", run: str = "", checkpoints: str = "final", mod
 
     summaries = {}
     for ck, lora in targets:
-        tag = f"{split}_{run}_{ck}" if run else f"{split}_{tag_base}"
+        tag = (f"{split}_{run}_{ck}" if run else f"{split}_{tag_base}") + tag_suffix
         texts, ntoks = generate(llm, examples, lora_request=lora)
         recs = score(examples, texts, ntoks)
         summ = summarize(recs)

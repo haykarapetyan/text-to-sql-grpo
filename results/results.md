@@ -6,7 +6,19 @@ Training: 1 seed per configuration.
 
 ## Summary table
 
-_Filled in after the final evaluation._
+Test = 500 examples from Spider `dev.json` (20 databases), one fixed evaluation call per model on
+Modal (vLLM greedy, same prompt, max 512 new tokens, 5 s SQL timeout). 95 % CI: paired bootstrap
+over databases (10 000 resamples, `results/bootstrap_test.json`). 1 training seed per configuration.
+
+| model | checkpoint (chosen on val) | test EX [95 % CI] | Δ vs base [95 % CI] | executable | has SQL block | empty_match | mean tokens |
+|---|---|---|---|---|---|---|---|
+| base (no training) | — | 0.502 | — | 0.746 | 1.000 | 21 | 205 |
+| GRPO, binary reward | step 300 | **0.668** | **+0.166 [+0.106, +0.229]** | 0.900 | 0.998 | 26 | 91 |
+| GRPO, partial reward | step 350 | **0.660** | **+0.158 [+0.114, +0.210]** | 0.924 | 0.996 | 25 | 147 |
+| shortcut: any trivial query | — | 0.084 | — | — | — | — | — |
+
+partial − binary on test: −0.008 [−0.040, +0.023] → **no detectable difference** between reward forms
+in execution accuracy. Partial credit gives more executable queries (0.924 vs 0.900) and longer answers.
 
 ## Log
 
@@ -133,6 +145,60 @@ selection granularity is 50 steps (`save_steps`, [default]).
 `partial` reward is not comparable with `binary` reward in absolute value (it includes 0.2 for
 executable queries). As expected, partial credit leaves far fewer groups with zero reward variance
 (0.07–0.12 vs 0.23–0.46), i.e. more prompts give a gradient.
+
+### 2026-12-20 — both runs finished (500/500 steps)
+
+| run | steps | step time total | final-100-step reward | frac_reward_zero_std (last 100) | mean length (last 100) | entropy start → end |
+|---|---|---|---|---|---|---|
+| binary | 500 | 52 min | 0.646 | 0.52 | 114 | 0.36 → 0.22 |
+| partial | 500 | 58 min | 0.703 | 0.45 | 166 | 0.35 → 0.23 |
+
+In both runs about half of the groups end with zero reward variance (all 8 completions equally
+right/wrong), so the learning signal saturates in the second half; entropy drops in the first
+200 steps and then stays flat. Curves: `results/figures/training_curves.png`.
+Modal credits for the two runs: ≈ $4–5 (≈ 2.2 h L40S in total incl. start-up).
+
+### 2026-12-20 — checkpoint selection on val (vLLM greedy, LoRA, one call per run)
+
+| step | 50 | 100 | 150 | 200 | 250 | 300 | 350 | 400 | 450 | 500 | final |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| binary EX | 0.495 | 0.515 | 0.560 | 0.600 | 0.600 | **0.635** | 0.630 | 0.625 | 0.625 | 0.620 | 0.635 |
+| partial EX | 0.525 | 0.510 | 0.550 | 0.590 | 0.635 | 0.655 | **0.680** | 0.665 | 0.670 | 0.660 | 0.660 |
+| binary executable | 0.720 | 0.765 | 0.785 | 0.835 | 0.845 | 0.855 | 0.865 | 0.860 | 0.875 | 0.865 | 0.880 |
+| partial executable | 0.780 | 0.780 | 0.820 | 0.830 | 0.910 | 0.940 | 0.940 | 0.930 | 0.945 | 0.930 | 0.940 |
+
+Base model on val: 0.500 (executable 0.770). `empty_match` stays 1–5 for all checkpoints (base: 4),
+i.e. no sign of empty-result reward hacking. Figure: `results/figures/val_accuracy.png`.
+
+**Selection rule (fixed before looking at test):** highest val EX in the first evaluation call;
+ties → earlier checkpoint. → **binary: `checkpoint-300`** (0.635, tie with `final`),
+**partial: `checkpoint-350`** (0.680). Differences among checkpoints ≥ 300 are within the
+evaluation noise below, so "best" here means "one of the plateau checkpoints".
+
+### 2026-12-20 — evaluation noise (vLLM non-determinism)
+
+`final` and `checkpoint-500` have identical adapters (same sha256) but gave different val EX for
+`binary` (0.635 vs 0.620). Greedy decoding in vLLM (bf16, batched, LoRA) is not bit-deterministic.
+Measured:
+- same checkpoint (`binary/checkpoint-300`), three separate evaluation calls: EX 0.635 / 0.640 /
+  0.640; 32–36 of 200 completions differ in text, 3–4 of 200 flip correctness between calls;
+- identical weights in two LoRA slots of one call: 6–7 of 200 flip, EX differs by up to 1.5 pp.
+
+**Noise level of one val evaluation ≈ ±1.5 pp (n = 200).** Final numbers use one fixed evaluation
+call per model (no re-running and picking); differences from the baseline are confirmed by the
+paired bootstrap over databases. Not investigated further (time-box).
+
+### 2026-12-20 — final test evaluation and bootstrap
+
+- `modal run modal_app.py::evaluate --split test --run binary --checkpoints checkpoint-300` and
+  `... --run partial --checkpoints checkpoint-350`, one call each; numbers in the summary table.
+- Bootstrap (`python -m src.bootstrap`): both models beat the baseline, p(not better) < 1e-4;
+  partial vs binary −0.008 [−0.040, +0.023], p(partial not better) = 0.72.
+- **Empty-result check (reward-hacking candidate):** test predictions whose result is empty —
+  base 44 (23 of them on non-empty gold), binary 54 (28), partial 48 (23); `empty_match` 21 / 26 / 25
+  of 28 empty gold results. Binary shows a small increase in empty answers on non-empty gold (+5);
+  partial none. Small, but to inspect manually in the answer review (diagnostic only, run locally).
+- Modal credits: ≈ $0.3 (two test calls).
 
 ## Decisions
 

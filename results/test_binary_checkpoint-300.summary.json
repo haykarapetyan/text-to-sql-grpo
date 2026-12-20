@@ -1,0 +1,11 @@
+{
+ "n": 500,
+ "execution_accuracy": 0.668,
+ "has_sql_block": 0.998,
+ "executable": 0.9,
+ "empty_match": 26,
+ "timeouts": 0,
+ "mean_chars": 378.576,
+ "mean_tokens": 90.888,
+ "truncated_at_max": 1
+}
