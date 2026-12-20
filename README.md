@@ -89,7 +89,7 @@ Analysis (local, CPU) on the fetched `results/*.jsonl`:
 .venv/Scripts/python -m src.plots --runs binary=results/runs/binary/trainer_state.json \
     partial=results/runs/partial/trainer_state.json binary_3b=results/runs/binary_3b/trainer_state.json \
     binary_seed2=results/runs/binary_seed2/trainer_state.json binary_3b_ep2=results/runs/binary_3b_ep2/trainer_state.json
-.venv/Scripts/python -m src.shortcuts                  # trivial-query lower bound (needs data/)
+.venv/Scripts/python -m src.shortcuts --splits val,test,train   # trivial-query lower bound (needs data/)
 ```
 
 ## Trained LoRA adapters (GitHub Release)
@@ -115,7 +115,7 @@ Each `adapter_config.json` names the base model and its pinned revision.
 Gradio app on a local GPU (tested on RTX 4050 Laptop, 6 GB) with `transformers`; one model in GPU
 memory at a time. Models in the UI: "1.5B base" and "1.5B after GRPO" (binary, step 300; fp16), and
 "3B (4-bit) after GRPO" (binary, 2 epochs, step 550) — 3B in fp16 does not fit into 6 GB, so it is
-loaded in 4 bits with bitsandbytes (NF4, fp16 compute; ≈ 2.3 GB, ≈ 30 s per answer). All numbers in
+loaded in 4 bits with bitsandbytes (NF4, fp16 compute; ≈ 2.3 GB, ≈ 4 s per answer). All numbers in
 `results/` are from bf16 vLLM on Modal, not from the demo. Needs the Spider databases (section Data).
 
 ```bash

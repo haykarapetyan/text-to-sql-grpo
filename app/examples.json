@@ -8,8 +8,8 @@
   "base_error": "error: no such column: T2.series_name",
   "grpo_sql": "SELECT Package_Option FROM TV_Channel WHERE series_name = 'Sky Radio';",
   "group": "GRPO 1.5B correct, base 1.5B wrong",
-  "correct_3b_4bit": false,
-  "sql_3b_4bit": "SELECT T1.Package_Option FROM TV_Channel AS T1 INNER JOIN TV_series AS T2 ON T1.id = T2.Channel WHERE T2.series_name = 'Sky Radio'"
+  "correct_3b_4bit": true,
+  "sql_3b_4bit": "SELECT Package_Option \nFROM TV_Channel \nWHERE series_name = 'Sky Radio';"
  },
  {
   "id": "dev:714",
@@ -21,7 +21,7 @@
   "grpo_sql": "SELECT Population, LifeExpectancy FROM country WHERE Name = 'Brazil';",
   "group": "GRPO 1.5B correct, base 1.5B wrong",
   "correct_3b_4bit": true,
-  "sql_3b_4bit": "SELECT Population, LifeExpectancy FROM country WHERE Name = 'Brazil';"
+  "sql_3b_4bit": "SELECT Population, LifeExpectancy \nFROM country \nWHERE Name = 'Brazil';"
  },
  {
   "id": "dev:9",
@@ -55,7 +55,8 @@
   "group": "3B (4-bit) GRPO correct, base 1.5B wrong",
   "base_sql": "SELECT T1.Population, T2.LifeExpectancy FROM country AS T1 INNER JOIN countrylanguage AS T2 ON T1.Code = T2.CountryCode WHERE T1.Name = 'Brazil';",
   "base_error": "error: no such column: T2.LifeExpectancy",
-  "sql_3b_4bit": "SELECT Population, LifeExpectancy FROM country WHERE Name = 'Brazil';"
+  "sql_3b_4bit": "SELECT Population, LifeExpectancy \nFROM country \nWHERE Name = 'Brazil';",
+  "correct_3b_4bit": true
  },
  {
   "id": "dev:9",
@@ -65,7 +66,8 @@
   "group": "3B (4-bit) GRPO correct, base 1.5B wrong",
   "base_sql": "SELECT DISTINCT T2.Country FROM singer AS T1 INNER JOIN country AS T2 ON T1.Country = T2.Country WHERE T1.Age > 20",
   "base_error": "error: no such table: country",
-  "sql_3b_4bit": "SELECT DISTINCT Country FROM singer WHERE Age > 20;"
+  "sql_3b_4bit": "SELECT DISTINCT Country FROM singer WHERE Age > 20;",
+  "correct_3b_4bit": true
  },
  {
   "id": "dev:56",
@@ -75,7 +77,8 @@
   "group": "3B (4-bit) GRPO correct, base 1.5B wrong",
   "base_sql": "SELECT COUNT(PetType) FROM Pets;",
   "base_error": null,
-  "sql_3b_4bit": "SELECT COUNT(DISTINCT PetType) FROM Pets;"
+  "sql_3b_4bit": "SELECT COUNT(DISTINCT PetType) FROM Pets;",
+  "correct_3b_4bit": true
  },
  {
   "id": "dev:701",
@@ -85,6 +88,7 @@
   "group": "3B (4-bit) GRPO correct, base 1.5B wrong",
   "base_sql": "SELECT T1.contestant_name FROM CONTESTANTS AS T1 INNER JOIN VOTES AS T2 ON T1.contestant_number = T2.contestant_number INNER JOIN AREA_CODE_STATE AS T3 ON T2.state = T3.state WHERE T1.contestant_name LIKE '%Al%'",
   "base_error": null,
-  "sql_3b_4bit": "SELECT contestant_name FROM CONTESTANTS WHERE contestant_name LIKE '%Al%';"
+  "sql_3b_4bit": "SELECT contestant_name FROM CONTESTANTS WHERE contestant_name LIKE '%Al%';",
+  "correct_3b_4bit": true
  }
 ]

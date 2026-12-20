@@ -365,6 +365,26 @@ statistically indistinguishable from binary.
   would not be measured like the report).
 - Verified through the running app (`gradio_client`): 3B 4-bit on dev:56 → correct.
 
+### 2026-12-20 — README checked from a clean clone
+
+New folder, `git clone`, new venv (Python 3.12, Windows, Git Bash), steps exactly as in the README:
+- `pip install -r requirements.txt` — 11 min (pulls a CPU torch 2.16 via peft/accelerate); `pytest -q` — 24 passed.
+- Spider download with `curl` from Google Drive — works, sha256 matches; unzip → 166 databases;
+  `python -m src.shortcuts` reproduces 0.084 on test. **Fixed:** README now gives
+  `--splits val,test,train` (the committed `results/shortcuts.json` includes train).
+- CUDA torch 2.14.0+cu130 with `--no-deps` → `cuda.is_available() = True`.
+- Demo models without the Modal volume (it will be deleted at the end of the project): base 1.5B from the
+  Hub at the pinned revision (`hf download`), adapters from the release (`python -m src.download_adapters`,
+  sha256 checked), merged locally with `python -m src.merge_lora` (3B base from the Hub, ≈ 6 GB).
+  **Changed:** README previously fetched the demo models from the volume; the local demo now uses the
+  released 2-epoch 3B adapter (step 550) instead of the 1-epoch merge, which is not released.
+- `app/demo.py` from the clone: all three models load; 1.5B base wrong / 1.5B GRPO right on dev:56;
+  3B (4-bit) right on dev:602.
+- 3B 2 epochs in 4 bits (`app/check_examples.py`, 8 questions): **8 of 8 correct** (the 1-epoch model
+  missed dev:602), 2.1 GB peak GPU memory, **4.1 s per answer on average (max 6.2 s)** vs 28 s for the
+  1-epoch model — its answers are about half as long. `app/examples.json` and `app/check_report.json`
+  updated.
+
 ### 2026-12-20 — LoRA adapters published (GitHub Release `adapters-v1`)
 
 - `lora-1.5b-binary-step300` (`runs/binary/checkpoint-300`), `lora-1.5b-partial-step350`
@@ -599,7 +619,7 @@ Findings:
 - **Voting groups candidates by result as multisets** (no ORDER BY information from gold at inference).
 - **Demo only on 1.5B** at first: 3B in fp16 does not fit into 6 GB. **Changed later:** 3B GRPO added
   in 4 bits (NF4), which fits (2.3 GB) but is ≈ 3× slower per answer than 1.5B GRPO; reported numbers
-  stay bf16 on Modal.
+  stay bf16 on Modal. The local demo now uses the 2-epoch 3B (≈ 4 s per answer).
 
 - **Splits by database, not by row**: prevents schema/value memorization from leaking into val/test.
 - **Val databases drawn from those with ≥ 10 train examples** so 15 databases give 200 examples

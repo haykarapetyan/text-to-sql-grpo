@@ -17,12 +17,12 @@
    "n_correct": 8
   },
   "3B (4-bit) after GRPO": {
-   "load_s": 38.9,
+   "load_s": 13.1,
    "peak_allocated_gb": 2.14,
-   "peak_reserved_gb": 2.22,
-   "seconds_per_answer_mean": 28.41,
-   "seconds_per_answer_max": 43.24,
-   "n_correct": 7
+   "peak_reserved_gb": 2.21,
+   "seconds_per_answer_mean": 4.09,
+   "seconds_per_answer_max": 6.16,
+   "n_correct": 8
   }
  },
  "examples": {
@@ -43,10 +43,10 @@
     "seconds": 6.81
    },
    "3B (4-bit) after GRPO": {
-    "correct": false,
-    "sql": "SELECT T1.Package_Option FROM TV_Channel AS T1 INNER JOIN TV_series AS T2 ON T1.id = T2.Channel WHERE T2.series_name = 'Sky Radio'",
-    "error": "error: no such column: T2.series_name",
-    "seconds": 38.6
+    "correct": true,
+    "sql": "SELECT Package_Option \nFROM TV_Channel \nWHERE series_name = 'Sky Radio';",
+    "error": null,
+    "seconds": 3.57
    }
   },
   "dev:714": {
@@ -67,9 +67,9 @@
    },
    "3B (4-bit) after GRPO": {
     "correct": true,
-    "sql": "SELECT Population, LifeExpectancy FROM country WHERE Name = 'Brazil';",
+    "sql": "SELECT Population, LifeExpectancy \nFROM country \nWHERE Name = 'Brazil';",
     "error": null,
-    "seconds": 23.94
+    "seconds": 3.75
    }
   },
   "dev:9": {
@@ -92,7 +92,7 @@
     "correct": true,
     "sql": "SELECT DISTINCT Country FROM singer WHERE Age > 20;",
     "error": null,
-    "seconds": 16.06
+    "seconds": 3.65
    }
   },
   "dev:56": {
@@ -115,7 +115,7 @@
     "correct": true,
     "sql": "SELECT COUNT(DISTINCT PetType) FROM Pets;",
     "error": null,
-    "seconds": 25.25
+    "seconds": 2.39
    }
   },
   "dev:1016": {
@@ -136,9 +136,9 @@
    },
    "3B (4-bit) after GRPO": {
     "correct": true,
-    "sql": "SELECT s1.Citizenship, MAX(s1.Net_Worth_Millions) AS Max_Net_Worth\nFROM singer s1\nJOIN singer s2 ON s1.Singer_ID = s2.Singer_ID\nGROUP BY s1.Citizenship;",
+    "sql": "SELECT Citizenship, MAX(Net_Worth_Millions) \nFROM singer \nGROUP BY Citizenship;",
     "error": null,
-    "seconds": 43.24
+    "seconds": 4.68
    }
   },
   "dev:849": {
@@ -161,7 +161,7 @@
     "correct": true,
     "sql": "SELECT Record_Company, COUNT(*) AS Number_of_Orchestras\nFROM orchestra\nGROUP BY Record_Company;",
     "error": null,
-    "seconds": 28.39
+    "seconds": 6.16
    }
   },
   "dev:184": {
@@ -184,7 +184,7 @@
     "correct": true,
     "sql": "SELECT Airline, Abbreviation FROM airlines WHERE Country = 'USA';",
     "error": null,
-    "seconds": 34.45
+    "seconds": 4.46
    }
   },
   "dev:701": {
@@ -207,9 +207,9 @@
     "correct": true,
     "sql": "SELECT contestant_name FROM CONTESTANTS WHERE contestant_name LIKE '%Al%';",
     "error": null,
-    "seconds": 17.34
+    "seconds": 4.03
    }
   }
  },
- "note": "local RTX 4050 Laptop 6 GB, transformers greedy; 1.5B fp16, 3B bitsandbytes NF4 (fp16 compute)"
+ "note": "local RTX 4050 Laptop 6 GB, transformers greedy; 1.5B fp16, 3B bitsandbytes NF4 (fp16 compute); 3B = binary 2 epochs step 550 (re-checked from a clean clone)"
 }
