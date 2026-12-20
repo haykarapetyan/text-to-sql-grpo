@@ -4,7 +4,7 @@ Runs locally on a GPU with transformers. One model in memory at a time. 1.5B mod
 the 3B model is loaded in 4 bits (bitsandbytes NF4, fp16 compute) to fit a 6 GB GPU. Reported
 numbers in results/ come from bf16 vLLM on Modal, not from this demo.
     python app/demo.py      # models/base, models/binary-checkpoint-300-merged,
-                            # models/binary_3b-checkpoint-500-merged (each optional except base)
+                            # models/binary_3b_ep2-checkpoint-50-merged (each optional except base)
 """
 from __future__ import annotations
 
@@ -156,7 +156,7 @@ def main():
                     help="local dir or HF id of the 1.5B base model")
     ap.add_argument("--grpo-model", default=str(ROOT / "models/binary-checkpoint-300-merged"),
                     help="dir of the merged 1.5B GRPO model (skipped if missing)")
-    ap.add_argument("--grpo-3b", default=str(ROOT / "models/binary_3b-checkpoint-500-merged"),
+    ap.add_argument("--grpo-3b", default=str(ROOT / "models/binary_3b_ep2-checkpoint-50-merged"),
                     help="dir of the merged 3B GRPO model, loaded in 4 bits (skipped if missing)")
     ap.add_argument("--port", type=int, default=7860)
     args = ap.parse_args()

@@ -33,7 +33,7 @@ def main():
     exs = [test[i] for i in args.ids.split(",")]
     holder = ModelHolder(model_specs(str(ROOT / "models/base"),
                                      str(ROOT / "models/binary-checkpoint-300-merged"),
-                                     str(ROOT / "models/binary_3b-checkpoint-500-merged")))
+                                     str(ROOT / "models/binary_3b_ep2-checkpoint-50-merged")))
     labels = [m.strip() for m in args.models.split(",") if m.strip()] or holder.labels
 
     report = {"examples": {e["id"]: {"db_id": e["db_id"], "question": e["question"], "gold": e["query"]}
