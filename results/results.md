@@ -457,6 +457,10 @@ Examples (base → trained):
   dev:708, dev:166 — greedy wrong, voting right, identical in 2 repeated runs (`app/examples_modal.json`).
   For 3 other candidates (dev:353, dev:943, dev:6) voting was also wrong on L4.
 - Cost: L4 ≈ $0.8/h while a container runs; a session ≈ cold start + use + 5 min idle. Deploy + tests ≈ $0.3.
+- Update: the question list hides `flight_2` (45 questions; trailing spaces in city values make wrong
+  queries match on empty results) and questions whose gold result is empty (11 more) → 444 of 500 shown;
+  all 8 curated examples remain. When a query returns no rows the status says «пустой результат —
+  совпадение может быть случайным». Password replaced by the author; the old one is rejected.
 
 ### 2026-12-20 — execution voting and pass@8 (inference only, no training)
 

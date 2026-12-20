@@ -91,8 +91,9 @@ LOCAL_INTRO = ("## Text-to-SQL: Qwen2.5-Coder, base vs GRPO\n"
 
 
 def build_app(choices: list[str], answer, examples: list[dict], curated: list[dict],
-              intro: str = LOCAL_INTRO, choice_label: str = "Model") -> gr.Blocks:
-    """answer(choice, db_path, schema, question) -> (model text, extra status line or "")."""
+              intro: str = LOCAL_INTRO, choice_label: str = "Model", empty_note: str = "") -> gr.Blocks:
+    """answer(choice, db_path, schema, question) -> (model text, extra status line or "").
+    empty_note: added to the status when the query returns no rows."""
     by_db: dict[str, list[dict]] = {}
     for e in examples:
         by_db.setdefault(e["db_id"], []).append(e)
@@ -116,6 +117,8 @@ def build_app(choices: list[str], answer, examples: list[dict], curated: list[di
             return text, sql, pd.DataFrame(), note + f"Execution failed: {err}"
         df = pd.DataFrame(rows[:MAX_SHOW_ROWS], columns=cols)
         status = note + f"{len(rows)} rows" + (f" (showing {MAX_SHOW_ROWS})" if len(rows) > MAX_SHOW_ROWS else "")
+        if not rows and empty_note:
+            status += f" | {empty_note}"
         gold = next((e["query"] for e in by_db[db] if e["question"] == question), None)
         if gold is not None:
             ok = evaluate_completion(text, gold, path)["correct"]

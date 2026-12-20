@@ -20,6 +20,9 @@ VOL_PATH = "/vol"
 # Built by: modal run modal_app.py::merge --run binary_3b_ep2 --checkpoint checkpoint-50 --model 3b
 MODEL_DIR = f"{VOL_PATH}/models/binary_3b_ep2-checkpoint-50-merged"
 GREEDY, VOTE = "one answer (greedy)", "voting over 8 samples"
+# flight_2 has trailing spaces in its city values, so many wrong queries match gold on an empty result.
+EXCLUDED_DBS = {"flight_2"}
+EMPTY_NOTE = "пустой результат — совпадение может быть случайным"
 
 volume = modal.Volume.from_name("text2sql")
 image = (
@@ -95,11 +98,17 @@ class Demo:
         from demo import build_app  # noqa: E402
 
         from src.evaluate import load_split
+        from src.sql_utils import db_path, gold_result
 
-        examples = load_split(Path("/root/data/splits"), "test")
-        curated = json.loads(Path("/root/app/examples_modal.json").read_text(encoding="utf-8"))
+        def shown(e):  # no flight_2 and no question whose gold result is empty
+            return e["db_id"] not in EXCLUDED_DBS and len(gold_result(str(db_path(e["db_id"])), e["query"])) > 0
+
+        examples = [e for e in load_split(Path("/root/data/splits"), "test") if shown(e)]
+        curated = [c for c in json.loads(Path("/root/app/examples_modal.json").read_text(encoding="utf-8"))
+                   if shown({"db_id": c["db_id"], "query": c["gold"]})]
+        print(f"questions shown: {len(examples)} of 500; curated: {len(curated)}", flush=True)
         blocks = build_app([GREEDY, VOTE], self.answer, examples, curated, intro=INTRO,
-                           choice_label="Decoding")
+                           choice_label="Decoding", empty_note=EMPTY_NOTE)
         password = os.environ["DEMO_PASSWORD"]
         return gr.mount_gradio_app(
             FastAPI(), blocks, path="/",
