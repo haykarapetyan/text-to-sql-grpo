@@ -391,7 +391,9 @@ empty_match review above). On the full test set seed 1 fixes 108 of 249 (43 %); 
 **What GRPO fixes:** schema linking and removing joins the question does not need — the error types
 whose fix is visible in the execution result of a single table. **What it does not fix:** query logic
 (WHERE with negation or "both A and B", INTERSECT/EXCEPT), multi-hop join paths, and exact value
-literals. The 3B model additionally fixes 3 questions that need the right join (dev:242, dev:672, dev:698).
+literals. The 3B model additionally fixes 3 questions that need the right join (dev:242, dev:672, dev:698);
+for dev:242 it writes `HAVING COUNT(...) >= 10` where gold has `> 10` — the same result on this data, so
+that fix is partly luck.
 
 Examples (base → trained):
 - *Wrong column / table.* dev:698 "area code in which the most voters voted": base
