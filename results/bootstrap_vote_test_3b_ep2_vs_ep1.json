@@ -1,0 +1,25 @@
+{
+ "base": "test_binary_3b_checkpoint-500_vote",
+ "test_binary_3b_ep2_checkpoint-50_vote": {
+  "n_examples": 500,
+  "n_dbs": 20,
+  "acc_base": 0.748,
+  "acc_base_ci95": [
+   0.6757166348967701,
+   0.8245614035087719
+  ],
+  "acc_other": 0.744,
+  "acc_other_ci95": [
+   0.656459955116067,
+   0.8373642992168512
+  ],
+  "diff": -0.0040000000000000036,
+  "diff_ci95": [
+   -0.027727716163483275,
+   0.02544043759927891
+  ],
+  "p_not_better": 0.6287,
+  "n_boot": 10000,
+  "seed": 0
+ }
+}

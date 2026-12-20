@@ -2,7 +2,7 @@
 
 All numbers on Spider 1.0. test = 500 examples from `dev.json` (20 databases), used only for final
 evaluation; val = 200 examples from 15 held-out train databases, used for checkpoint selection.
-Training: 1 seed per configuration.
+Training: 1 seed per configuration, except 1.5B binary (2 seeds).
 
 ## Summary table
 
@@ -11,18 +11,22 @@ prompt, max 512 new tokens, 5 s SQL timeout; checkpoint chosen on val by the sam
 the first evaluation call, ties → earlier step); one fixed evaluation call per model on Modal.
 **greedy** = vLLM greedy; **voting@8** = execution voting over 8 samples at T = 0.7; **pass@8** = any of
 the same 8 samples correct. 95 % CI: cluster bootstrap over databases (10 000 resamples); Δ columns are
-paired (same examples). 1 training seed per configuration.
-Built by `python -m src.summary_table --split test --binary-3b binary_3b_checkpoint-500`.
+paired (same examples). 1 training seed per configuration, except 1.5B binary (2 seeds, one row each).
+Built by `python -m src.summary_table --split test --binary-3b binary_3b_checkpoint-500
+--binary-seed2 binary_seed2_checkpoint-400 --binary-3b-ep2 binary_3b_ep2_checkpoint-50`.
 
-Checkpoints: 1.5B binary = step 300, 1.5B partial = step 350, 3B binary = step 500.
+Checkpoints: 1.5B binary = step 300, 1.5B partial = step 350, 1.5B binary seed 2 = step 400,
+3B binary = step 500 (1 epoch), 3B binary 2 epochs = step 550 of 1000 (selected over both epochs).
 
 | model (test, n = 500, 20 DBs) | greedy EX [95 % CI] | greedy Δ vs base of same size | voting@8 EX [95 % CI] | voting − greedy | pass@8 [95 % CI] |
 |---|---|---|---|---|---|
 | 1.5B base | 0.502 [0.405, 0.610] | — | 0.666 [0.579, 0.760] | +0.164 [+0.128, +0.203] | 0.770 [0.680, 0.870] |
 | 1.5B GRPO binary @300 | 0.668 [0.567, 0.766] | +0.166 [+0.106, +0.229] | 0.714 [0.630, 0.801] | +0.046 [+0.021, +0.073] | 0.778 [0.695, 0.862] |
 | 1.5B GRPO partial @350 | 0.660 [0.561, 0.765] | +0.158 [+0.114, +0.210] | 0.702 [0.605, 0.804] | +0.042 [+0.018, +0.071] | 0.792 [0.717, 0.873] |
+| 1.5B GRPO binary, seed 2 | 0.680 [0.577, 0.783] | +0.178 [+0.118, +0.249] | 0.722 [0.626, 0.826] | +0.042 [+0.020, +0.063] | 0.802 [0.718, 0.889] |
 | 3B base | 0.624 [0.526, 0.725] | — | 0.716 [0.623, 0.814] | +0.092 [+0.057, +0.125] | 0.822 [0.749, 0.898] |
 | 3B GRPO binary | 0.686 [0.597, 0.786] | +0.062 [+0.024, +0.099] | 0.748 [0.676, 0.825] | +0.062 [+0.028, +0.092] | 0.830 [0.756, 0.908] |
+| 3B GRPO binary, 2 epochs | 0.720 [0.633, 0.814] | +0.096 [+0.062, +0.127] | 0.744 [0.656, 0.837] | +0.024 [+0.003, +0.050] | 0.816 [0.743, 0.896] |
 
 Shortcut check (any trivial question-independent query): 0.084.
 
@@ -34,11 +38,13 @@ the paired differences, which are much narrower.
 
 **Main findings**
 1. GRPO with execution reward significantly improves greedy accuracy for both sizes:
-   1.5B +0.166 [+0.106, +0.229], 3B +0.062 [+0.024, +0.099].
-2. **The gain shrinks with model size:** 1.5B gain − 3B gain = +0.104 [+0.023, +0.189] on test
-   (p = 0.005; `results/compare_gains_test.json`). On val the difference is +0.030 [−0.056, +0.117],
-   not significant. After GRPO, 1.5B (0.668) and 3B (0.686) are not distinguishable
-   (+0.018 [−0.034, +0.077]).
+   1.5B +0.166 [+0.106, +0.229] (seed 2: +0.178 [+0.118, +0.249]), 3B +0.062 [+0.024, +0.099]
+   after 1 epoch, +0.096 [+0.062, +0.127] after 2 epochs.
+2. **The gain is larger for 1.5B than for 3B, but part of the gap was 3B under-training:**
+   with 1 epoch, 1.5B gain − 3B gain = +0.104 [+0.023, +0.189] on test (p = 0.005); with the 2-epoch
+   3B it is +0.070 [−0.002, +0.148] (seed 1) / +0.082 [+0.012, +0.162] (seed 2). On val the 1-epoch
+   difference is +0.030 [−0.056, +0.117], n.s. After GRPO, 1.5B and 3B are not clearly distinguishable:
+   3B 2 epochs vs 1.5B seed 1 +0.052 [−0.002, +0.109], vs seed 2 +0.040 [−0.014, +0.095].
 3. **Reward form (1.5B):** binary vs partial — no difference in accuracy (−0.008 [−0.040, +0.023]);
    partial raises the executable rate more (+0.024 [+0.007, +0.039]) mostly with wrong queries.
 4. **Execution voting without training is as good as GRPO greedy:** 1.5B base + voting 0.666 vs
@@ -48,8 +54,17 @@ the paired differences, which are much narrower.
    less after GRPO (+4–6 pp vs +9–16 pp), but GRPO + voting is still the best per size
    (1.5B 0.714, 3B 0.748).
 6. No sign of empty-result reward hacking; a few empty matches are artefacts of Spider data (see review).
+7. **The 1.5B gain reproduces across seeds:** seed 2 − seed 1 on test +0.012 [−0.024, +0.049];
+   the two seeds agree on 88 % of test questions, and 94 questions are fixed (base wrong → right) by both
+   (108 by seed 1, 115 by seed 2). Two seeds give a spread, not a variance estimate.
+8. **A second 3B epoch raises greedy but not voting or pass@8:** greedy +0.034 [+0.010, +0.059] over
+   epoch 1, voting −0.004 [−0.028, +0.025], pass@8 −0.014 [−0.028, +0.002]. Token entropy falls
+   0.22 → 0.09 and answers get half as long (≈ 130 → 62 tokens): the policy sharpens onto answers it
+   already had and loses sample diversity. The selected step 550 is a single val peak (0.770 vs a
+   0.745–0.760 plateau, within eval noise).
 
-Figures: `results/figures/val_accuracy.png` (val EX by step, 1.5B binary/partial and 3B binary, with
+Figures: `results/figures/val_accuracy.png` (val EX by step, 1.5B binary (2 seeds)/partial and 3B binary
+over epochs 1–2, with
 both baselines), `results/figures/training_curves.png`.
 
 ## Log
@@ -412,8 +427,76 @@ Findings:
 - Modal credits: billing report shows $10.62 for the month (lags by hours); estimated actual
   ≈ $14–15 in total for the project so far.
 
+### 2026-12-20 — 1.5B `binary`, second seed (`configs/binary_seed2.yaml`, seed 43)
+
+- Identical to `binary.yaml` except `seed` (42 → 43; affects LoRA init, data order and sampling).
+  **No separate smoke test** (deviation from the protocol): same code path and config as the finished
+  `binary` run, only the seed differs.
+- Training: 500/500 steps, 59 min of steps (seed 1: 52 min). Reward (mean of first / last 50 steps)
+  0.45 → 0.63 (seed 1: 0.37 → 0.64); mean length 184 → 142 tokens (seed 1: 185 → 114);
+  frac_reward_zero_std last 50 steps 0.54 (0.55). No errors. `results/runs/binary_seed2/trainer_state.json`.
+- Val (one call, all checkpoints):
+
+  | step | 50 | 100 | 150 | 200 | 250 | 300 | 350 | 400 | 450 | 500 | final |
+  |---|---|---|---|---|---|---|---|---|---|---|---|
+  | seed 2 EX | 0.570 | 0.560 | 0.555 | 0.590 | 0.565 | 0.645 | 0.655 | **0.660** | 0.655 | 0.660 | 0.660 |
+  | seed 1 EX | 0.495 | 0.515 | 0.560 | 0.600 | 0.600 | **0.635** | 0.630 | 0.625 | 0.625 | 0.620 | 0.635 |
+
+  Same rule → **`checkpoint-400`** (0.660, first of the ties). Both seeds jump at step 300 and then plateau.
+- Test (one fixed call): **0.680** (executable 0.908, empty_match 25, mean 131 tokens) vs base 0.502:
+  **+0.178 [+0.118, +0.249]**. Val: +0.160 [+0.086, +0.231].
+- **Seed 2 vs seed 1** (paired, test): +0.012 [−0.024, +0.049], p(not better) = 0.26 → no detectable
+  difference; the gain reproduces (+0.166 vs +0.178). Per question: both right 307, both wrong 133,
+  only seed 1 right 27, only seed 2 right 33 (agreement 88 %).
+- Voting (8 samples, T = 0.7): test 0.680 → 0.722 (+0.042 [+0.020, +0.063]), pass@8 0.802;
+  val 0.660 → 0.725 (+0.065 [+0.018, +0.128]), pass@8 0.790. Voting seed 2 vs seed 1: +0.008 [−0.024, +0.043].
+- Files: `results/{val,test}_binary_seed2_*`, `results/bootstrap_*seed2*.json`.
+
+### 2026-12-20 — 3B `binary`, second epoch on new data (`configs/binary_3b_ep2.yaml`)
+
+- New split `data/splits/train2.json` (`python -m src.splits --extra-train train2`, seed 42): 2000
+  examples from the same 125 train databases, none of the 2000 `train.json` ids (pool of 4090 unused
+  examples after dropping 3 failing gold queries), no val/test databases (`train2_report.json`).
+- LoRA starts from `binary_3b/checkpoint-500` (`init_adapter`; weights checked after loading); fresh
+  optimizer and the same linear LR schedule 2e-5 → 0 over 500 steps (a warm restart, not a true resume:
+  a true resume would continue the finished schedule at LR ≈ 0 and expect the old data order).
+  TRL syncs weights to vLLM before the first generation (`_last_loaded_step = -1`), so rollouts use the
+  adapter from step 1.
+- Smoke test (`smoke_3b_ep2`, 10 steps / 20 examples): passed, adapter loaded (504 tensors), mean reward
+  0.63 over 10 steps (3B from scratch: 0.50 over its first 10 steps). Modal credits ≈ $0.3.
+- Training: 500/500 steps, 79 min of steps (epoch 1: 104 min; answers are shorter). Reward first / last
+  50 steps 0.74 → 0.80; mean length 101 → 62 tokens; entropy 0.22 → 0.09; frac_reward_zero_std last
+  50 steps 0.74 (epoch 1: 0.58) → fewer groups give a learning signal. No errors.
+- Val (one call; step = global step, epoch 1 values from the earlier call):
+
+  | step | 500 (ep. 1) | 550 | 600 | 650 | 700 | 750 | 800 | 850 | 900 | 950 | 1000 | final |
+  |---|---|---|---|---|---|---|---|---|---|---|---|---|
+  | 3B EX | 0.740 | **0.770** | 0.725 | 0.730 | 0.745 | 0.745 | 0.755 | 0.755 | 0.760 | 0.760 | 0.760 | 0.760 |
+
+  Same rule over the whole 1000-step trajectory → **`binary_3b_ep2/checkpoint-50`** (global step 550,
+  0.770). It is a single peak (the next checkpoint is 0.725, the end plateau 0.760), within the eval
+  noise; the rule was applied as fixed.
+- Test (one fixed call): **0.720** (executable 0.964, empty_match 26, mean 64 tokens) vs base 3B 0.624:
+  **+0.096 [+0.062, +0.127]**; vs 3B epoch 1 (0.686): **+0.034 [+0.010, +0.059]**, p = 0.003.
+  Val vs base 3B: +0.135 [+0.091, +0.190].
+- Voting: test 0.720 → 0.744 (+0.024 [+0.003, +0.050]), pass@8 0.816; val 0.770 → 0.805, pass@8 0.865.
+  vs epoch 1: voting −0.004 [−0.028, +0.025], pass@8 −0.014 [−0.028, +0.002] → the extra epoch helps
+  greedy only; the 8 samples are less diverse (mean distinct results per test question 1.33 vs 1.42 after epoch 1).
+- Gain comparison with the 2-epoch 3B (`results/compare_gains_test_3b_ep2.json`,
+  `compare_gains_test_seed2_3b_ep2.json`): 1.5B gain − 3B gain = +0.070 [−0.002, +0.148] (seed 1),
+  +0.082 [+0.012, +0.162] (seed 2). 3B 2 epochs vs 1.5B GRPO: +0.052 [−0.002, +0.109] (seed 1),
+  +0.040 [−0.014, +0.095] (seed 2).
+- Modal credits for both runs with smoke, evaluation and voting, plus the 3B merge: ≈ $8.5 estimated
+  (≈ 4.2 h L40S). Billing summary now shows $16.92 metered for the month (lags by hours); estimated
+  actual ≈ $23 for the project.
+
 ## Decisions
 
+- **3B second epoch as a warm restart** (adapter from step 500, new optimizer, LR schedule restarted)
+  on 2000 new examples rather than a second pass over the same 2000: a true resume of the finished run
+  would continue at LR ≈ 0; new data avoids repeating prompts. Checkpoint chosen over both epochs.
+- **Second seed only for 1.5B binary** (the main configuration), seed 43; no smoke test for it
+  (identical code and config to a finished run).
 - **3B uses exactly the 1.5B hyperparameters** (no memory problems on L40S); no changes to
   `vllm_gpu_memory_utilization`, batch or grad_accum were needed.
 - **Voting groups candidates by result as multisets** (no ORDER BY information from gold at inference).

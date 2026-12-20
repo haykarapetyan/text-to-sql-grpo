@@ -16,9 +16,12 @@ MODELS = [
     ("1.5B base", "base", "base"),
     ("1.5B GRPO binary @300", "binary_checkpoint-300", "base"),
     ("1.5B GRPO partial @350", "partial_checkpoint-350", "base"),
+    ("1.5B GRPO binary, seed 2", "binary_seed2", "base"),  # None-like keys are filled from CLI args
     ("3B base", "base-3b", "base-3b"),
-    ("3B GRPO binary", None, "base-3b"),  # tag filled from --binary-3b
+    ("3B GRPO binary", "binary_3b", "base-3b"),
+    ("3B GRPO binary, 2 epochs", "binary_3b_ep2", "base-3b"),
 ]
+FROM_ARGS = {"binary_seed2", "binary_3b", "binary_3b_ep2"}  # greedy tag given on the command line
 
 
 def ci(r, key):
@@ -36,6 +39,8 @@ def main():
     ap.add_argument("--split", default="test")
     ap.add_argument("--results", default="results")
     ap.add_argument("--binary-3b", default="", help="greedy tag of the selected 3B checkpoint, e.g. binary_3b_checkpoint-300")
+    ap.add_argument("--binary-seed2", default="", help="greedy tag of the selected 1.5B seed-2 checkpoint")
+    ap.add_argument("--binary-3b-ep2", default="", help="greedy tag of the checkpoint selected over 3B epochs 1-2")
     ap.add_argument("--out", default="")
     args = ap.parse_args()
     R = Path(args.results)
@@ -43,7 +48,8 @@ def main():
 
     rows, raw = [], {}
     for label, tag, base_tag in MODELS:
-        tag = tag or args.binary_3b
+        if tag in FROM_ARGS:
+            tag = getattr(args, tag.replace("binary_3b", "binary-3b").replace("-", "_"))
         if not tag or not f(tag).exists():
             continue
         greedy = load(str(f(tag)))
