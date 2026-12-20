@@ -1,0 +1,38 @@
+[
+ {
+  "id": "dev:602",
+  "db_id": "tvshow",
+  "question": "What are the Package Options of the TV Channels whose series names are Sky Radio?",
+  "gold": "SELECT Package_Option FROM TV_Channel WHERE series_name = \"Sky Radio\";",
+  "base_sql": "SELECT T1.Package_Option FROM TV_Channel AS T1 INNER JOIN TV_series AS T2 ON T1.id = T2.Channel WHERE T2.series_name = 'Sky Radio'",
+  "base_error": "error: no such column: T2.series_name",
+  "grpo_sql": "SELECT Package_Option FROM TV_Channel WHERE series_name = 'Sky Radio';"
+ },
+ {
+  "id": "dev:714",
+  "db_id": "world_1",
+  "question": "What are the population and life expectancies in Brazil?",
+  "gold": "SELECT Population ,  LifeExpectancy FROM country WHERE Name  =  \"Brazil\"",
+  "base_sql": "SELECT T1.Population, T2.LifeExpectancy FROM country AS T1 INNER JOIN countrylanguage AS T2 ON T1.Code = T2.CountryCode WHERE T1.Name = 'Brazil';",
+  "base_error": "error: no such column: T2.LifeExpectancy",
+  "grpo_sql": "SELECT Population, LifeExpectancy FROM country WHERE Name = 'Brazil';"
+ },
+ {
+  "id": "dev:9",
+  "db_id": "concert_singer",
+  "question": "What are  the different countries with singers above age 20?",
+  "gold": "SELECT DISTINCT country FROM singer WHERE age  >  20",
+  "base_sql": "SELECT DISTINCT T2.Country FROM singer AS T1 INNER JOIN country AS T2 ON T1.Country = T2.Country WHERE T1.Age > 20",
+  "base_error": "error: no such table: country",
+  "grpo_sql": "SELECT DISTINCT Country FROM singer WHERE Age > 20;"
+ },
+ {
+  "id": "dev:56",
+  "db_id": "pets_1",
+  "question": "How many different types of pet are there?",
+  "gold": "SELECT count(DISTINCT pettype) FROM pets",
+  "base_sql": "SELECT COUNT(PetType) FROM Pets;",
+  "base_error": null,
+  "grpo_sql": "SELECT COUNT(DISTINCT PetType) FROM Pets;"
+ }
+]

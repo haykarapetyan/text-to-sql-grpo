@@ -17,8 +17,12 @@ from pathlib import Path
 import numpy as np
 
 
-def load(path: str) -> dict[str, dict]:
-    return {r["id"]: r for r in map(json.loads, open(path, encoding="utf-8"))}
+def load(path: str, metric: str = "correct") -> dict[str, dict]:
+    """Records by id; `correct` is replaced by the chosen boolean field (e.g. pass_at_k)."""
+    recs = {}
+    for r in map(json.loads, open(path, encoding="utf-8")):
+        recs[r["id"]] = {"id": r["id"], "db_id": r["db_id"], "correct": bool(r[metric])}
+    return recs
 
 
 def per_db(records: dict[str, dict], ids: list[str]) -> dict[str, np.ndarray]:
@@ -62,10 +66,12 @@ def main():
     ap.add_argument("base")
     ap.add_argument("others", nargs="+")
     ap.add_argument("--n-boot", type=int, default=10_000)
+    ap.add_argument("--metric", default="correct", help="boolean field of the 'others' files")
+    ap.add_argument("--base-metric", default="correct", help="boolean field of the base file")
     ap.add_argument("--out", default="results/bootstrap.json")
     args = ap.parse_args()
-    base = load(args.base)
-    res = {Path(p).stem: paired_bootstrap(base, load(p), args.n_boot) for p in args.others}
+    base = load(args.base, args.base_metric)
+    res = {Path(p).stem: paired_bootstrap(base, load(p, args.metric), args.n_boot) for p in args.others}
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps({"base": Path(args.base).stem, **res}, indent=1), encoding="utf-8")
     for name, r in res.items():

@@ -161,3 +161,10 @@ def test_empty_match_flag(toy_root):
     assert res["correct"] and res["empty_match"]
     res = su.evaluate_completion(wrap(GOLD), GOLD, path(toy_root))
     assert res["correct"] and not res["empty_match"]
+
+
+def test_execute_with_columns(toy_root):
+    cols, rows, err = su.execute_sql_with_columns(path(toy_root), "SELECT name, age AS a FROM singer WHERE id = 1")
+    assert err is None and cols == ["name", "a"] and rows == [("Ann", 30)]
+    cols, rows, err = su.execute_sql_with_columns(path(toy_root), "SELECT nope FROM singer")
+    assert cols is None and rows is None and err.startswith("error")

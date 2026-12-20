@@ -108,6 +108,26 @@ def execute_sql(path: str, sql: str, timeout: float = TIMEOUT_S, max_rows: int =
         conn.close()
 
 
+def execute_sql_with_columns(path: str, sql: str, timeout: float = TIMEOUT_S, max_rows: int = MAX_ROWS):
+    """Like execute_sql, but also returns column names (for display in the demo)."""
+    conn = _connect(path)
+    deadline = time.monotonic() + timeout
+    conn.set_progress_handler(lambda: int(time.monotonic() > deadline), 1000)
+    try:
+        cur = conn.execute(sql)
+        cols = [d[0] for d in cur.description or []]
+        rows = cur.fetchmany(max_rows + 1)
+        if len(rows) > max_rows:
+            return None, None, "too_many_rows"
+        return cols, rows, None
+    except sqlite3.OperationalError as e:
+        return None, None, "timeout" if "interrupted" in str(e) else f"error: {e}"
+    except Exception as e:
+        return None, None, f"error: {e}"
+    finally:
+        conn.close()
+
+
 # ---------------------------------------------------------------- comparison
 
 def _norm_value(v):

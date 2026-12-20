@@ -21,8 +21,8 @@ import pandas as pd  # noqa: E402
 import torch  # noqa: E402
 
 from src.evaluate import MAX_NEW_TOKENS, load_split  # noqa: E402
-from src.sql_utils import (build_messages, db_path, evaluate_completion, execute_sql,  # noqa: E402
-                           extract_sql, get_schema)
+from src.sql_utils import (build_messages, db_path, evaluate_completion,  # noqa: E402
+                           execute_sql_with_columns, extract_sql, get_schema)
 
 MODEL_NAME = "Qwen/Qwen2.5-Coder-1.5B-Instruct"
 MODEL_REVISION = "2e1fd397ee46e1388853d2af2c993145b0f1098a"
@@ -90,10 +90,10 @@ def build_app(holder: ModelHolder, examples: list[dict], curated: list[dict]) ->
         sql = extract_sql(text)
         if sql is None:
             return text, "", pd.DataFrame(), "No ```sql block in the answer (format error)."
-        rows, err = execute_sql(path, sql)
+        cols, rows, err = execute_sql_with_columns(path, sql)
         if err:
             return text, sql, pd.DataFrame(), f"Execution failed: {err}"
-        df = pd.DataFrame(rows[:MAX_SHOW_ROWS])
+        df = pd.DataFrame(rows[:MAX_SHOW_ROWS], columns=cols)
         status = f"{len(rows)} rows" + (f" (showing {MAX_SHOW_ROWS})" if len(rows) > MAX_SHOW_ROWS else "")
         gold = next((e["query"] for e in by_db[db] if e["question"] == question), None)
         if gold is not None:
@@ -120,8 +120,9 @@ def build_app(holder: ModelHolder, examples: list[dict], curated: list[dict]) ->
                         label="Checked examples: GRPO model correct, base model wrong")
 
         db.change(on_db, db, [schema, sample])
-        sample.change(lambda q: q or "", sample, question)
-        btn.click(run, [db, question, which], [raw, sql, table, status])
+        # Resetting the dropdown on database change must not erase a question set by an example.
+        sample.change(lambda q: q if q else gr.update(), sample, question)
+        btn.click(run, [db, question, which], [raw, sql, table, status], api_name="generate")
     return demo
 
 

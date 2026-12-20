@@ -41,3 +41,23 @@ py -3.12 -m venv .venv
 .venv/Scripts/python -m pip install -r requirements.txt
 .venv/Scripts/python -m pytest -q
 ```
+
+## Demo (local GPU)
+
+Gradio app on a local GPU (tested on RTX 4050 Laptop, 6 GB) with `transformers` in fp16; one model in
+GPU memory at a time, switch "base model" / "after GRPO" in the UI. Only the 1.5B model is used:
+3B in fp16 does not fit into 6 GB.
+
+```bash
+# CUDA build of torch (the default PyPI wheel is CPU-only on Windows)
+.venv/Scripts/python -m pip install --force-reinstall --no-deps torch==2.14.0 --index-url https://download.pytorch.org/whl/cu130
+
+# models from the Modal volume (base model + GRPO binary checkpoint-300 merged into it)
+modal volume get text2sql /models/base models/
+modal volume get text2sql /models/binary-checkpoint-300-merged models/
+
+.venv/Scripts/python app/demo.py          # http://127.0.0.1:7860
+```
+
+`app/examples.json` holds four test questions checked live on this setup where the GRPO model is
+right and the base model is wrong (`python app/check_examples.py --ids ...` re-checks candidates).

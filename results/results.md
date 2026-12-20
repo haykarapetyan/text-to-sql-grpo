@@ -271,6 +271,23 @@ statistically indistinguishable from binary.
   non-detached jobs once).
 - Modal billing so far (report lags by a few hours): $6.25; estimated actual ≈ $8.
 
+### 2026-12-20 — demo (1.5B, local RTX 4050)
+
+- `modal_app.py::merge --run binary --checkpoint checkpoint-300` → `/models/binary-checkpoint-300-merged`;
+  merged model and base model downloaded to `models/` (2.9 GB each, not in git).
+- Local torch `2.14.0+cu130` (same version as the Modal image); pip stalled on the 2 GB wheel, so it
+  was downloaded with curl and installed from the file.
+- `app/demo.py` now loads two local dirs (base / merged GRPO), one model on the GPU at a time; result
+  table shows column names; fixed: choosing an example no longer clears the question.
+- **Local greedy (transformers, fp16) ≠ vLLM greedy (bf16)** on some questions: of 7 first candidates
+  (GRPO right, base wrong in the official test run) only 3 held up locally — base was right locally on
+  dev:984, dev:391, dev:658; GRPO was wrong on dev:121. Demo examples were therefore checked live
+  (`app/check_examples.py`): 8 of 11 further candidates confirmed.
+- `app/examples.json`: dev:602 (tvshow, unnecessary JOIN → column from the wrong table),
+  dev:714 (world_1, `LifeExpectancy` from the wrong table), dev:9 (concert_singer, invented table
+  `country`), dev:56 (pets_1, executes but missing `DISTINCT`). Backups: dev:1016, dev:849, dev:184, dev:701.
+- Verified through the running app (`gradio_client`, both models): all 4 examples — base wrong, GRPO right.
+
 ## Decisions
 
 - **Splits by database, not by row**: prevents schema/value memorization from leaking into val/test.
