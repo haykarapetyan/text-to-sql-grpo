@@ -365,6 +365,71 @@ statistically indistinguishable from binary.
   would not be measured like the report).
 - Verified through the running app (`gradio_client`): 3B 4-bit on dev:56 → correct.
 
+### 2026-12-20 — error review: 30 test questions where 1.5B base is wrong
+
+Sample: 30 of the 249 test questions the 1.5B base model gets wrong (greedy), drawn with
+`random.Random(42).sample` (ids in `results/error_review_ids.json`). Each question gets **one primary
+category** — the first thing that has to change in the base query — assigned by hand from the base SQL,
+the gold SQL and the error message. "Fixed" = correct in the official test run of 1.5B GRPO binary
+seed 1 (@300) or 3B GRPO binary 2 epochs (@550).
+
+| category (primary error of 1.5B base) | n | fixed by 1.5B GRPO | fixed by 3B GRPO, 2 ep. |
+|---|---|---|---|
+| wrong column / table (column that does not exist there, alias mix-up) | 6 | 3 (1 by chance) | 5 (1 by chance) |
+| JOIN: unnecessary join, column taken from the joined table | 8 | 4 | 4 |
+| JOIN: missing join or wrong join path | 5 | 0 | 1 |
+| WHERE condition (logic, negation, set operations) | 5 | 0 | 0 |
+| aggregation / GROUP BY / DISTINCT | 2 | 2 | 2 |
+| literal / case of a value | 2 | 1 | 1 |
+| ORDER BY / LIMIT | 0 | — | — |
+| other: output columns (order, extra column) | 2 | 0 | 0 |
+| **total** | **30** | **10 (9 genuine)** | **13 (12 genuine)** |
+
+"By chance" = dev:254, an empty-result match caused by trailing spaces in `flight_2` city names (see the
+empty_match review above). On the full test set seed 1 fixes 108 of 249 (43 %); this sample has 10 of 30.
+
+**What GRPO fixes:** schema linking and removing joins the question does not need — the error types
+whose fix is visible in the execution result of a single table. **What it does not fix:** query logic
+(WHERE with negation or "both A and B", INTERSECT/EXCEPT), multi-hop join paths, and exact value
+literals. The 3B model additionally fixes 3 questions that need the right join (dev:242, dev:672, dev:698).
+
+Examples (base → trained):
+- *Wrong column / table.* dev:698 "area code in which the most voters voted": base
+  `SELECT T1.area_code FROM VOTES AS T1 JOIN AREA_CODE_STATE AS T2 ...` → `no such column: T1.area_code`;
+  1.5B GRPO drops the join and still reads `area_code` from `VOTES` (error); 3B GRPO reads it from
+  `AREA_CODE_STATE` joined on `state` → correct. dev:542 (enrolments): all three reference a non-existent
+  column or keep a column order different from gold (gold also lists `student_id` twice) → not fixed.
+  dev:254 "flights arriving in Aberdeen": base takes `FlightNo` from `airports`; both GRPO models write
+  `WHERE DestAirport = 'Aberdeen'` — semantically wrong (`DestAirport` holds codes), counted correct
+  only because both results are empty.
+- *Unnecessary JOIN.* dev:391 "hometown of the youngest teacher": base joins `course_arrange` and reads
+  `T2.Hometown` (does not exist) → both GRPO models: `SELECT Hometown FROM teacher ORDER BY Age ASC
+  LIMIT 1` (correct). dev:774 "African countries with population less than any country in Asia": base
+  joins `countrylanguage` (duplicates rows); both GRPO models remove the join but use `MIN` instead of
+  `MAX` in the subquery → still wrong (the gold reads "less than any" as "less than the largest").
+  dev:790: the join is removed, but gold lists columns in a different order than the question asks
+  (`Name, population` vs "population, name") → our order-strict comparison counts it wrong.
+- *Missing join / wrong path.* dev:100 "car makers who produced a car in 1970" needs 4 tables: base
+  joins `car_makers` to `cars_data` directly (`no such column`); 1.5B GRPO queries `Year` from
+  `car_makers` (error); 3B GRPO builds the full 4-table path but returns `FullName` instead of `Maker`.
+  dev:672 "poker players by earnings": base reads `Name` from `poker_player`; 1.5B GRPO reads
+  `Earnings` from `people` (error); 3B GRPO joins `people` and `poker_player` → correct.
+- *WHERE.* dev:1029 "citizenships shared by singers born before 1945 and after 1955": base and both
+  GRPO models write `BETWEEN 1945 AND 1955` (the opposite) → gold needs INTERSECT. dev:765 "life
+  expectancy where English is not official": 1.5B GRPO excludes every country where English is spoken
+  at all (`NOT IN` without `IsOfficial`); 3B GRPO filters joined rows with `!=` — both wrong.
+  dev:111: base splits the literal "amc hornet sportabout (sw)" into two conditions on invented
+  columns; 3B GRPO joins correctly but uses a different case of the literal → wrong.
+- *Aggregation.* dev:56 `COUNT(PetType)` → `COUNT(DISTINCT PetType)`; dev:1030
+  `COUNT(DISTINCT feature_type_code)` → `COUNT(*)` — both fixed by both models.
+- *Literal.* dev:957 `state = 'VA'` → `'Virginia'` (fixed by both); dev:53 `'Dog'` vs data `'dog'`:
+  1.5B GRPO keeps `'Dog'` and drops the student condition; 3B GRPO writes `'dog'` but gets
+  `ambiguous column name: PetID`.
+- *Output columns.* dev:49, dev:267: correct query, columns in a different order than gold
+  (`PetType, MAX(weight)` vs `max(weight), petType`); neither GRPO model changes the order. With Spider's
+  official evaluation, which ignores column order, these would count as correct — our comparison is
+  stricter (see Decisions), identically for all models.
+
 ### 2026-12-20 — web demo on Modal (3B GRPO 2 epochs, bf16, L4)
 
 - `modal run modal_app.py::merge --run binary_3b_ep2 --checkpoint checkpoint-50 --model 3b` →
