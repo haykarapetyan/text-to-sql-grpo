@@ -200,6 +200,57 @@ paired bootstrap over databases. Not investigated further (time-box).
   partial none. Small, but to inspect manually in the answer review (diagnostic only, run locally).
 - Modal credits: ≈ $0.3 (two test calls).
 
+### 2026-12-20 — manual review of new `empty_match` cases on test
+
+Cases where the trained model has `empty_match` and the base model does not (no case lost for binary;
+partial loses `dev:226`). Data checked directly in the databases.
+
+| id (db) | question | binary | partial | verdict |
+|---|---|---|---|---|
+| dev:294 (employee_hire_evaluation) | districts with shops < 3000 and > 10000 products | `... INTERSECT ...` with redundant `DISTINCT` | same | **same meaning as gold**; genuine fix (base joined a wrong table) |
+| dev:397 (course_teach) | hometowns shared by ≥ 2 teachers | `GROUP BY hometown HAVING COUNT(*) >= 2` | same | **identical to gold**; genuine fix (base joined `course_arrange`, wrong result) |
+| dev:224 (flight_2) | city that is the most frequent source airport | city of the single most frequent source airport (groups by airport, not city) | same | **close but not equivalent**; matches only because the `flight_2` join is always empty (see below) |
+| dev:254 (flight_2) | flight numbers arriving in Aberdeen | `DestAirport = 'ABERDEEN'` (city name compared with airport code) | `DestAirport = 'ABER'` (guessed code) | **wrong meaning, chance match** on empty result |
+| dev:59 (pets_1, binary) / dev:60 (pets_1, partial) | students with both a cat and a dog | scalar subquery `PetID = (SELECT PetID ... 'Cat')` — keeps only one pet id | two self-joins on Has_Pet/Pets, correct structure | binary: **wrong meaning, chance match**; partial: **right structure**, literal `'Cat'` vs data `'cat'` (case-sensitive) — empty either way here |
+
+Why the results are empty:
+- `flight_2`: in `flights` the airport codes have a leading space (`' APG'`) and in `airports` the city has
+  a trailing space (`'Aberdeen '`), so the gold JOIN returns 0 rows for any question; any query that
+  returns nothing "matches". Known Spider data defect.
+- `pets_1`: no student owns both a cat and a dog (pets: 1001 → cat, 1002 → dog, dog), so the gold
+  result is empty; with correct lowercase literals both predictions are also empty.
+
+**Verdict:** of the new matches, 2 are genuine fixes (dev:294, dev:397) for both models; for binary
+3 (dev:224, dev:254, dev:59) and for partial 2 (dev:224, dev:254) are not real fixes but chance
+matches on empty gold results caused by data quirks, plus 1 partial case (dev:60) with right logic
+and a wrong literal case. Effect on the headline numbers: at most 3 of 500 (0.6 pp) for binary and
+2–3 of 500 for partial — far below the bootstrap CI half-width (≈ 5 pp). This is not reward hacking
+(the models do not learn to return empty results deliberately: empty answers on non-empty gold are
+28 vs 23 for base), but it is a measurement artefact worth mentioning.
+
+### 2026-12-20 — executable rate vs accuracy: binary vs partial
+
+| split | model | executable (Δ vs base) | EX (Δ vs base) | executable but wrong | EX / executable |
+|---|---|---|---|---|---|
+| test | base | 0.746 | 0.502 | 0.244 | 0.673 |
+| test | binary @300 | 0.900 (+0.154) | 0.668 (+0.166) | 0.232 | 0.742 |
+| test | partial @350 | 0.924 (+0.178) | 0.660 (+0.158) | 0.264 | 0.714 |
+| val | base | 0.770 | 0.500 | 0.270 | 0.649 |
+| val | binary @300 | 0.855 (+0.085) | 0.635 (+0.135) | 0.220 | 0.743 |
+| val | partial @350 | 0.940 (+0.170) | 0.680 (+0.180) | 0.260 | 0.723 |
+
+Test, partial − binary, paired bootstrap over databases: executable **+0.024 [+0.007, +0.039]**,
+EX −0.008 [−0.040, +0.023].
+
+**Yes — partial raises the executable rate more than binary, and more than its own accuracy on test**
+(+17.8 pp executable vs +15.8 pp EX), while binary raises accuracy at least as much as executability
+(+16.6 vs +15.4). The extra executable queries of partial are mostly wrong: the share of
+"executes but wrong" goes up for partial (0.244 → 0.264) and down for binary (→ 0.232), and
+EX / executable is lower for partial (0.714 vs 0.742). Consistent with the 0.2 reward for
+"executes without error": partial learns to avoid errors, which does not by itself give correct
+answers. A mild form of the reward shaping being exploited, not a collapse: partial's accuracy is
+statistically indistinguishable from binary.
+
 ## Decisions
 
 - **Splits by database, not by row**: prevents schema/value memorization from leaking into val/test.
