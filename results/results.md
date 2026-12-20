@@ -288,6 +288,39 @@ statistically indistinguishable from binary.
   `country`), dev:56 (pets_1, executes but missing `DISTINCT`). Backups: dev:1016, dev:849, dev:184, dev:701.
 - Verified through the running app (`gradio_client`, both models): all 4 examples — base wrong, GRPO right.
 
+### 2026-12-20 — execution voting and pass@8 (inference only, no training)
+
+Protocol (`src/vote.py`, `modal_app.py::vote`): 8 samples per question, temperature 0.7, same prompt,
+max 512 new tokens, vLLM `seed=0`; every query is executed; non-executable queries do not vote;
+the most frequent result wins, ties → result whose first query came earliest, representative =
+earliest query of that result; all 8 non-executable → first sample. pass@8 = any of the same 8 correct.
+Decision: candidates are grouped by result as **multisets** (same float rounding as the reward) —
+whether the gold query has ORDER BY is unknown at inference, so using that flag would leak gold
+information; the selected query is then scored exactly like greedy (order-sensitive if gold has ORDER BY).
+One fixed call per model (val and test in one call). Bootstrap: voting vs greedy of the same model
+(paired over databases). Modal credits: ≈ $0.4 per model.
+
+| test (n = 500) | greedy | voting@8 | voting − greedy [95 % CI] | pass@8 | mean accuracy of one sample (T = 0.7) |
+|---|---|---|---|---|---|
+| 1.5B base | 0.502 | 0.666 | +0.164 [+0.128, +0.203] | 0.770 | 0.463 |
+| 1.5B GRPO binary @300 | 0.668 | 0.714 | +0.046 [+0.021, +0.073] | 0.778 | 0.651 |
+| 1.5B GRPO partial @350 | 0.660 | 0.702 | +0.042 [+0.018, +0.071] | 0.792 | 0.652 |
+| 3B base | 0.624 | 0.716 | +0.092 [+0.057, +0.125] | 0.822 | 0.603 |
+
+Val (n = 200): 1.5B base 0.500 → 0.655 (+0.155 [+0.107, +0.207]), pass@8 0.775; binary 0.635 → 0.685
+(+0.050 [+0.025, +0.081]), pass@8 0.785; partial 0.680 → 0.690 (+0.010 [−0.031, +0.055]), pass@8 0.795;
+3B base 0.635 → 0.770 (+0.135 [+0.090, +0.186]), pass@8 0.840.
+
+Findings:
+- **Voting on the untrained 1.5B (0.666) matches GRPO greedy (0.668)** — at 8× inference cost, without training.
+- **GRPO hardly moves pass@8** (0.770 → 0.778 / 0.792 on test) while greedy and per-sample accuracy rise
+  (0.46 → 0.65): GRPO mostly makes the model produce, as its first/typical answer, queries it could
+  already find within 8 tries; it does not visibly widen the set of solvable questions.
+- Consequently voting adds much less after GRPO (+4–5 pp vs +16 pp): the samples agree more
+  (mean distinct results per question 1.85 base → 1.40 binary / 1.55 partial).
+- GRPO + voting is the best 1.5B setup (0.714), still at the level of 3B base + voting (0.716).
+- Caveat: one fixed sampling run per model (seed 0); sampling noise of voting not measured separately.
+
 ## Decisions
 
 - **Splits by database, not by row**: prevents schema/value memorization from leaking into val/test.
