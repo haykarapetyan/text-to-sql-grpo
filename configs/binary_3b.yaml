@@ -1,0 +1,35 @@
+# GRPO with binary execution reward, Qwen2.5-Coder-3B. Same hyperparameters as binary.yaml (1.5B).
+# Tags: [default] = taken from the project plan / TRL defaults, not tuned.
+run_name: binary_3b
+reward: binary                      # 1 = execution result matches gold, else 0
+seed: 42
+
+model:
+  name: Qwen/Qwen2.5-Coder-3B-Instruct
+  revision: 488639f1ff808d1d3d0ba301aef8c11461451ec5   # pinned HF commit
+
+data:
+  train_split: train                # data/splits/train.json (2000 examples)
+  max_train_examples: null          # null = all
+
+lora:
+  r: 16                             # [default]
+  alpha: 32                         # [default]
+  dropout: 0.0                      # [default]
+  target_modules: all-linear
+
+grpo:
+  learning_rate: 2.0e-5             # [default] not tuned
+  per_device_train_batch_size: 8    # [default] completions per micro-batch
+  gradient_accumulation_steps: 4    # [default] -> 32 completions = 4 prompts per optimizer step
+  num_generations: 8                # [default] group size
+  max_completion_length: 512        # [default]
+  temperature: 1.0                  # [default]
+  beta: 0.0                         # [default] TRL default, no KL penalty
+  num_train_epochs: 1               # [default]
+  max_steps: -1
+  save_steps: 50                    # [default]
+  logging_steps: 1
+  vllm_gpu_memory_utilization: 0.3  # [default] not tuned; leaves room for training on L40S
+  vllm_max_model_length: 4096       # max prompt 2202 tokens (val) + 512 completion, with margin
+  gradient_checkpointing: true

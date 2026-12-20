@@ -1,8 +1,8 @@
 """Modal entry points: download_model, evaluate, train, merge (+ freeze for pinned versions).
 
 Examples:
-    modal run modal_app.py::download_model
-    modal run modal_app.py::evaluate --split test
+    modal run modal_app.py::download_model [--model 3b]
+    modal run modal_app.py::evaluate --split test [--model 3b]
     modal run modal_app.py::evaluate --split val --run binary --checkpoints all
     modal run --detach modal_app.py::train --config binary
     modal run modal_app.py::merge --run binary --checkpoint checkpoint-300
@@ -18,14 +18,27 @@ import modal
 
 APP_NAME = "text2sql-grpo"
 VOL_PATH = "/vol"
-MODEL_DIR = f"{VOL_PATH}/models/base"
 RUNS_DIR = f"{VOL_PATH}/runs"
 RESULTS_DIR = f"{VOL_PATH}/results"
 GPU = "L40S"
 
-# Pinned model revision; must match configs/*.yaml.
-MODEL_NAME = "Qwen/Qwen2.5-Coder-1.5B-Instruct"
-MODEL_REVISION = "2e1fd397ee46e1388853d2af2c993145b0f1098a"
+# Pinned model revisions; each must match model.name/model.revision in configs/*.yaml.
+# key -> (HF name, revision, volume dir, result tag of the untrained model)
+MODELS = {
+    "1.5b": ("Qwen/Qwen2.5-Coder-1.5B-Instruct", "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+             f"{VOL_PATH}/models/base", "base"),
+    "3b": ("Qwen/Qwen2.5-Coder-3B-Instruct", "488639f1ff808d1d3d0ba301aef8c11461451ec5",
+           f"{VOL_PATH}/models/base-3b", "base-3b"),
+}
+MODEL_DIR = MODELS["1.5b"][2]
+
+
+def model_for_config(cfg: dict) -> str:
+    """Volume dir of the base model named in a config; fails if name/revision are not pinned here."""
+    for name, rev, path, _ in MODELS.values():
+        if (name, rev) == (cfg["model"]["name"], cfg["model"]["revision"]):
+            return path
+    raise ValueError(f"model {cfg['model']} is not in MODELS")
 
 volume = modal.Volume.from_name("text2sql", create_if_missing=True)
 
@@ -51,15 +64,16 @@ common = dict(volumes={VOL_PATH: volume}, retries=modal.Retries(max_retries=2, i
 
 
 @app.function(timeout=30 * 60, **common)
-def download_model():
+def download_model(model: str = "1.5b"):
     os.environ["HF_HUB_OFFLINE"] = "0"
     from huggingface_hub import snapshot_download
 
-    path = snapshot_download(MODEL_NAME, revision=MODEL_REVISION, local_dir=MODEL_DIR)
-    Path(MODEL_DIR, "REVISION").write_text(MODEL_REVISION)
+    name, rev, mdir, _ = MODELS[model]
+    path = snapshot_download(name, revision=rev, local_dir=mdir)
+    Path(mdir, "REVISION").write_text(rev)
     volume.commit()
-    print(f"downloaded {MODEL_NAME}@{MODEL_REVISION} -> {path}")
-    print(sorted(os.listdir(MODEL_DIR)))
+    print(f"downloaded {name}@{rev} -> {path}")
+    print(sorted(os.listdir(mdir)))
 
 
 def _checkpoints(run: str, which: str) -> list[str]:
@@ -75,8 +89,9 @@ def _checkpoints(run: str, which: str) -> list[str]:
 
 @app.function(gpu=GPU, timeout=2 * 60 * 60, **common)
 def evaluate(split: str = "test", run: str = "", checkpoints: str = "final", model_dir: str = "",
-             tag_suffix: str = ""):
-    """Greedy evaluation of the base model (no --run), LoRA checkpoints of a run, or a merged model dir."""
+             tag_suffix: str = "", model: str = "1.5b"):
+    """Greedy evaluation of the base model (no --run), LoRA checkpoints of a run (trained on --model),
+    or a merged model dir."""
     from vllm import LLM
     from vllm.lora.request import LoRARequest
 
@@ -84,14 +99,14 @@ def evaluate(split: str = "test", run: str = "", checkpoints: str = "final", mod
 
     volume.reload()
     examples = load_split("/root/splits", split)
-    base = model_dir or MODEL_DIR
+    base = model_dir or MODELS[model][2]
     llm = LLM(model=base, enable_lora=bool(run), max_lora_rank=16, max_model_len=8192,
               gpu_memory_utilization=0.85, seed=0)
 
     targets = [(None, None)] if not run else [
         (ck, LoRARequest(f"{run}-{ck}", i + 1, str(Path(RUNS_DIR, run, ck))))
         for i, ck in enumerate(_checkpoints(run, checkpoints))]
-    tag_base = Path(model_dir).name if model_dir else "base"
+    tag_base = Path(model_dir).name if model_dir else MODELS[model][3]
 
     summaries = {}
     for ck, lora in targets:
@@ -104,6 +119,37 @@ def evaluate(split: str = "test", run: str = "", checkpoints: str = "final", mod
         summaries[tag] = summ
         print(tag, json.dumps(summ), flush=True)
     return summaries
+
+
+@app.function(gpu=GPU, timeout=3 * 60 * 60, **common)
+def vote(splits: str = "val,test", model: str = "1.5b", run: str = "", checkpoint: str = ""):
+    """Execution voting over K samples (temperature 0.7) and pass@K, for the base model (no --run)
+    or one LoRA checkpoint. Writes results/<split>_<tag>_vote.{jsonl,summary.json}."""
+    from vllm import LLM, SamplingParams
+    from vllm.lora.request import LoRARequest
+
+    from src.evaluate import MAX_NEW_TOKENS, load_split, messages_for, save
+    from src.vote import K, TEMPERATURE, score_votes, summarize_votes
+
+    volume.reload()
+    llm = LLM(model=MODELS[model][2], enable_lora=bool(run), max_lora_rank=16, max_model_len=8192,
+              gpu_memory_utilization=0.85, seed=0)
+    lora = LoRARequest(f"{run}-{checkpoint}", 1, str(Path(RUNS_DIR, run, checkpoint))) if run else None
+    tag = f"{run}_{checkpoint}" if run else MODELS[model][3]
+    params = SamplingParams(n=K, temperature=TEMPERATURE, max_tokens=MAX_NEW_TOKENS, seed=0)
+
+    out = {}
+    for split in [s.strip() for s in splits.split(",") if s.strip()]:
+        examples = load_split("/root/splits", split)
+        outs = llm.chat([messages_for(e) for e in examples], params, lora_request=lora, use_tqdm=True)
+        samples = [[c.text for c in o.outputs] for o in outs]
+        recs = score_votes(examples, samples)
+        summ = summarize_votes(recs)
+        save(recs, summ, Path(RESULTS_DIR, f"{split}_{tag}_vote"))
+        volume.commit()
+        out[split] = summ
+        print(f"{split}_{tag}_vote", json.dumps(summ), flush=True)
+    return out
 
 
 @app.function(gpu=GPU, timeout=30 * 60, **common)
@@ -130,20 +176,21 @@ def train(config: str = "smoke"):
     from src.train_grpo import load_config, train as run_train
 
     cfg = load_config(f"/root/configs/{config}.yaml")
-    assert cfg["model"]["revision"] == MODEL_REVISION, "config revision differs from downloaded model"
+    model_dir = model_for_config(cfg)  # also checks that the revision is pinned in MODELS
     volume.reload()
-    out = run_train(cfg, MODEL_DIR, Path("/root/splits"), Path(RUNS_DIR, cfg["run_name"]),
+    assert Path(model_dir, "REVISION").read_text() == cfg["model"]["revision"], "volume model differs"
+    out = run_train(cfg, model_dir, Path("/root/splits"), Path(RUNS_DIR, cfg["run_name"]),
                     on_save=volume.commit)
     print("done:", out)
 
 
 @app.function(gpu=GPU, timeout=30 * 60, **common)
-def merge(run: str = "binary", checkpoint: str = "final"):
+def merge(run: str = "binary", checkpoint: str = "final", model: str = "1.5b"):
     from src.merge_lora import merge as do_merge
 
     volume.reload()
     out = f"{VOL_PATH}/models/{run}-{checkpoint}-merged"
-    do_merge(MODEL_DIR, str(Path(RUNS_DIR, run, checkpoint)), out)
+    do_merge(MODELS[model][2], str(Path(RUNS_DIR, run, checkpoint)), out)
     volume.commit()
     print("merged ->", out)
 
