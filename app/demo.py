@@ -84,12 +84,19 @@ def generate(holder: ModelHolder, which: str, schema: str, question: str) -> str
     return tok.decode(out[0, enc["input_ids"].shape[1]:], skip_special_tokens=True)
 
 
-def build_app(holder: ModelHolder, examples: list[dict], curated: list[dict]) -> gr.Blocks:
+LOCAL_INTRO = ("## Text-to-SQL: Qwen2.5-Coder, base vs GRPO\n"
+               "Databases are from the Spider dev set (never seen in training). "
+               "1.5B models run in fp16; the 3B model runs in 4 bits (NF4) to fit the GPU, "
+               "so its answers can differ from the bf16 results in the report.")
+
+
+def build_app(choices: list[str], answer, examples: list[dict], curated: list[dict],
+              intro: str = LOCAL_INTRO, choice_label: str = "Model") -> gr.Blocks:
+    """answer(choice, db_path, schema, question) -> (model text, extra status line or "")."""
     by_db: dict[str, list[dict]] = {}
     for e in examples:
         by_db.setdefault(e["db_id"], []).append(e)
     dbs = sorted(by_db)
-    choices = holder.labels
 
     def on_db(db):
         qs = [e["question"] for e in by_db.get(db, [])]
@@ -99,15 +106,16 @@ def build_app(holder: ModelHolder, examples: list[dict], curated: list[dict]) ->
         if not db or not question:
             return "", "", pd.DataFrame(), "Choose a database and enter a question."
         path = str(db_path(db))
-        text = generate(holder, which, get_schema(path), question)
+        text, note = answer(which, path, get_schema(path), question)
+        note = f"{note}\n" if note else ""
         sql = extract_sql(text)
         if sql is None:
-            return text, "", pd.DataFrame(), "No ```sql block in the answer (format error)."
+            return text, "", pd.DataFrame(), note + "No ```sql block in the answer (format error)."
         cols, rows, err = execute_sql_with_columns(path, sql)
         if err:
-            return text, sql, pd.DataFrame(), f"Execution failed: {err}"
+            return text, sql, pd.DataFrame(), note + f"Execution failed: {err}"
         df = pd.DataFrame(rows[:MAX_SHOW_ROWS], columns=cols)
-        status = f"{len(rows)} rows" + (f" (showing {MAX_SHOW_ROWS})" if len(rows) > MAX_SHOW_ROWS else "")
+        status = note + f"{len(rows)} rows" + (f" (showing {MAX_SHOW_ROWS})" if len(rows) > MAX_SHOW_ROWS else "")
         gold = next((e["query"] for e in by_db[db] if e["question"] == question), None)
         if gold is not None:
             ok = evaluate_completion(text, gold, path)["correct"]
@@ -115,13 +123,11 @@ def build_app(holder: ModelHolder, examples: list[dict], curated: list[dict]) ->
         return text, sql, df, status
 
     with gr.Blocks(title="Text-to-SQL with GRPO") as demo:
-        gr.Markdown("## Text-to-SQL: Qwen2.5-Coder, base vs GRPO\n"
-                    "Databases are from the Spider dev set (never seen in training). "
-                    "1.5B models run in fp16; the 3B model runs in 4 bits (NF4) to fit the GPU, "
-                    "so its answers can differ from the bf16 results in the report.")
+        gr.Markdown(intro)
         with gr.Row():
             db = gr.Dropdown(dbs, label="Database")
-            which = gr.Radio(choices, value=choices[-1], label="Model")
+            which = gr.Radio(choices, value=choices[-1] if choice_label == "Model" else choices[0],
+                             label=choice_label)
         schema = gr.Code(label="Schema", language="sql", lines=10)
         sample = gr.Dropdown([], label="Question from the test set (optional)")
         question = gr.Textbox(label="Question (English)")
@@ -160,7 +166,8 @@ def main():
     holder = ModelHolder(model_specs(args.base, args.grpo_model, args.grpo_3b))
     for label, (path, four_bit) in holder.specs.items():
         print(f"{label}: {path}{' (4-bit NF4)' if four_bit else ''}", flush=True)
-    build_app(holder, examples, curated).launch(server_port=args.port)
+    answer = lambda which, path, schema, q: (generate(holder, which, schema, q), "")
+    build_app(holder.labels, answer, examples, curated).launch(server_port=args.port)
 
 
 def model_specs(base: str, grpo: str, grpo_3b: str) -> dict[str, tuple[str, bool]]:
