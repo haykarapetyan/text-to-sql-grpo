@@ -6,19 +6,48 @@ Training: 1 seed per configuration.
 
 ## Summary table
 
-Test = 500 examples from Spider `dev.json` (20 databases), one fixed evaluation call per model on
-Modal (vLLM greedy, same prompt, max 512 new tokens, 5 s SQL timeout). 95 % CI: paired bootstrap
-over databases (10 000 resamples, `results/bootstrap_test.json`). 1 training seed per configuration.
+Test = 500 examples from Spider `dev.json` (20 databases). Same protocol for every row: same splits,
+prompt, max 512 new tokens, 5 s SQL timeout; checkpoint chosen on val by the same rule (highest val EX in
+the first evaluation call, ties → earlier step); one fixed evaluation call per model on Modal.
+**greedy** = vLLM greedy; **voting@8** = execution voting over 8 samples at T = 0.7; **pass@8** = any of
+the same 8 samples correct. 95 % CI: cluster bootstrap over databases (10 000 resamples); Δ columns are
+paired (same examples). 1 training seed per configuration.
+Built by `python -m src.summary_table --split test --binary-3b binary_3b_checkpoint-500`.
 
-| model | checkpoint (chosen on val) | test EX [95 % CI] | Δ vs base [95 % CI] | executable | has SQL block | empty_match | mean tokens |
-|---|---|---|---|---|---|---|---|
-| base (no training) | — | 0.502 | — | 0.746 | 1.000 | 21 | 205 |
-| GRPO, binary reward | step 300 | **0.668** | **+0.166 [+0.106, +0.229]** | 0.900 | 0.998 | 26 | 91 |
-| GRPO, partial reward | step 350 | **0.660** | **+0.158 [+0.114, +0.210]** | 0.924 | 0.996 | 25 | 147 |
-| shortcut: any trivial query | — | 0.084 | — | — | — | — | — |
+Checkpoints: 1.5B binary = step 300, 1.5B partial = step 350, 3B binary = step 500.
 
-partial − binary on test: −0.008 [−0.040, +0.023] → **no detectable difference** between reward forms
-in execution accuracy. Partial credit gives more executable queries (0.924 vs 0.900) and longer answers.
+| model (test, n = 500, 20 DBs) | greedy EX [95 % CI] | greedy Δ vs base of same size | voting@8 EX [95 % CI] | voting − greedy | pass@8 [95 % CI] |
+|---|---|---|---|---|---|
+| 1.5B base | 0.502 [0.405, 0.610] | — | 0.666 [0.579, 0.760] | +0.164 [+0.128, +0.203] | 0.770 [0.680, 0.870] |
+| 1.5B GRPO binary @300 | 0.668 [0.567, 0.766] | +0.166 [+0.106, +0.229] | 0.714 [0.630, 0.801] | +0.046 [+0.021, +0.073] | 0.778 [0.695, 0.862] |
+| 1.5B GRPO partial @350 | 0.660 [0.561, 0.765] | +0.158 [+0.114, +0.210] | 0.702 [0.605, 0.804] | +0.042 [+0.018, +0.071] | 0.792 [0.717, 0.873] |
+| 3B base | 0.624 [0.526, 0.725] | — | 0.716 [0.623, 0.814] | +0.092 [+0.057, +0.125] | 0.822 [0.749, 0.898] |
+| 3B GRPO binary | 0.686 [0.597, 0.786] | +0.062 [+0.024, +0.099] | 0.748 [0.676, 0.825] | +0.062 [+0.028, +0.092] | 0.830 [0.756, 0.908] |
+
+Shortcut check (any trivial question-independent query): 0.084.
+
+Single-model CIs are wide (±10 pp) because only 20 test databases are resampled; conclusions rest on
+the paired differences, which are much narrower.
+
+**Main findings**
+1. GRPO with execution reward significantly improves greedy accuracy for both sizes:
+   1.5B +0.166 [+0.106, +0.229], 3B +0.062 [+0.024, +0.099].
+2. **The gain shrinks with model size:** 1.5B gain − 3B gain = +0.104 [+0.023, +0.189] on test
+   (p = 0.005; `results/compare_gains_test.json`). On val the difference is +0.030 [−0.056, +0.117],
+   not significant. After GRPO, 1.5B (0.668) and 3B (0.686) are not distinguishable
+   (+0.018 [−0.034, +0.077]).
+3. **Reward form (1.5B):** binary vs partial — no difference in accuracy (−0.008 [−0.040, +0.023]);
+   partial raises the executable rate more (+0.024 [+0.007, +0.039]) mostly with wrong queries.
+4. **Execution voting without training is as good as GRPO greedy:** 1.5B base + voting 0.666 vs
+   1.5B GRPO greedy 0.668; 3B base + voting 0.716 vs 3B GRPO greedy 0.686.
+5. **GRPO barely changes pass@8** (1.5B 0.770 → 0.778/0.792, 3B 0.822 → 0.830) while greedy rises:
+   it mainly turns answers the model could already sample into its first answer. Voting therefore helps
+   less after GRPO (+4–6 pp vs +9–16 pp), but GRPO + voting is still the best per size
+   (1.5B 0.714, 3B 0.748).
+6. No sign of empty-result reward hacking; a few empty matches are artefacts of Spider data (see review).
+
+Figures: `results/figures/val_accuracy.png` (val EX by step, 1.5B binary/partial and 3B binary, with
+both baselines), `results/figures/training_curves.png`.
 
 ## Log
 
@@ -321,7 +350,41 @@ Findings:
 - GRPO + voting is the best 1.5B setup (0.714), still at the level of 3B base + voting (0.716).
 - Caveat: one fixed sampling run per model (seed 0); sampling noise of voting not measured separately.
 
+### 2026-12-20 — 3B: checkpoint selection, test, comparison with 1.5B
+
+- Training: 500/500 steps, 104 min of steps (mean 12.4 s/step; 1.5B: 6.3 s). Training reward
+  0.58 (steps 1–100) → 0.70 (401–500); `frac_reward_zero_std` 0.38 → 0.56; entropy 0.29 → 0.23;
+  mean length 178 → 133 tokens. Curves in `results/figures/training_curves.png`.
+- Val EX by step (two evaluation calls: steps 50–200 while training was running, then 250–final;
+  call-to-call noise ≈ ±1.5 pp as measured earlier):
+
+| step | 50 | 100 | 150 | 200 | 250 | 300 | 350 | 400 | 450 | 500 | final |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 3B binary EX | 0.600 | 0.650 | 0.685 | 0.690 | 0.665 | 0.685 | 0.700 | 0.730 | 0.735 | **0.740** | 0.735 |
+| 3B binary executable | 0.865 | 0.870 | 0.875 | 0.875 | 0.855 | 0.890 | 0.900 | 0.910 | 0.935 | 0.935 | 0.930 |
+
+  Base 3B on val: 0.635. Step 50 is below the base (0.600). **Selected: `checkpoint-500`** (rule:
+  highest val EX). Val EX was still rising at the end of the epoch → 3B is probably under-trained with
+  1 epoch; not extended (protocol: same hyperparameters as 1.5B).
+- Test (one fixed call): **0.686** (executable 0.940, empty_match 26, mean 122 tokens) vs base 3B 0.624:
+  **+0.062 [+0.024, +0.099]**, p(not better) = 0.0005.
+- GRPO gain 1.5B vs 3B (`python -m src.compare_gains`, paired over databases, same test examples):
+  1.5B +0.166 [+0.106, +0.229], 3B +0.062 [+0.024, +0.099], **difference +0.104 [+0.023, +0.189]**,
+  p = 0.005. On val: +0.135 vs +0.105, difference +0.030 [−0.056, +0.117] (n.s.).
+  Interpretation: the 1.5B base loses many points on schema-linking errors (`no such column`, 116 of
+  127 failures) that the execution reward fixes directly; the 3B base makes far fewer (executable 0.870
+  vs 0.746), so there is less headroom of this kind. One seed per size.
+- Voting for 3B binary @500: test 0.686 → 0.748 (+0.062 [+0.028, +0.092]), pass@8 0.830;
+  val 0.740 → 0.790 (+0.050 [−0.013, +0.112]), pass@8 0.855.
+- Modal credits: billing report shows $10.62 for the month (lags by hours); estimated actual
+  ≈ $14–15 in total for the project so far.
+
 ## Decisions
+
+- **3B uses exactly the 1.5B hyperparameters** (no memory problems on L40S); no changes to
+  `vllm_gpu_memory_utilization`, batch or grad_accum were needed.
+- **Voting groups candidates by result as multisets** (no ORDER BY information from gold at inference).
+- **Demo only on 1.5B**: 3B in fp16 does not fit into 6 GB.
 
 - **Splits by database, not by row**: prevents schema/value memorization from leaking into val/test.
 - **Val databases drawn from those with ≥ 10 train examples** so 15 databases give 200 examples

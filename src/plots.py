@@ -21,6 +21,8 @@ import numpy as np  # noqa: E402
 # Categorical slots in fixed order (validated default palette, light surface).
 SERIES = ["#257de0", "#f47230", "#00b894"]
 TEXT, TEXT2, GRID = "#191919", "#666666", "#e6e6e6"
+# Display names of run directories.
+LABELS = {"binary": "1.5B binary", "partial": "1.5B partial", "binary_3b": "3B binary"}
 
 # (key in log_history, panel title); the first matching key is used.
 METRICS = [
@@ -90,8 +92,8 @@ def plot_training(runs: dict[str, str], out: Path, window: int = 20):
             x, y = s
             ax.plot(x, y, color=SERIES[i], linewidth=1, alpha=0.25)
             ys = smooth(y, window)
-            ax.plot(x, ys, color=SERIES[i], linewidth=2, label=name)
-            ends.append([ys[-1], x[-1], name])
+            ax.plot(x, ys, color=SERIES[i], linewidth=2, label=LABELS.get(name, name))
+            ends.append([ys[-1], x[-1], LABELS.get(name, name)])
         place_end_labels(ax, ends)
     axes[-1].set_xlabel("optimizer step", color=TEXT2, fontsize=9)
     if len(hist) > 1:
@@ -129,7 +131,7 @@ def plot_val(runs: list[str], val_dir: Path, out: Path):
         x, y = zip(*pts)
         best = int(np.argmax(y))  # first maximum = earliest checkpoint on ties (selection rule)
         ax.plot(x, y, color=SERIES[i], linewidth=2, marker="o", markersize=4,
-                label=f"{run} (selected: step {x[best]}, {y[best]:.3f})")
+                label=f"{LABELS.get(run, run)} (selected: step {x[best]}, {y[best]:.3f})")
         ax.plot(x[best], y[best], marker="o", markersize=11, markerfacecolor="none",
                 markeredgecolor=SERIES[i], markeredgewidth=2)
     for lbl, b in bases:
