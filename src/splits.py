@@ -4,6 +4,7 @@ Each split file is a list of {"id", "db_id", "question", "query"}; "id" is
 "<source file>:<index in that file>".
 
 Usage: python -m src.splits [--spider data/spider_data] [--out data/splits] [--seed 42]
+       python -m src.splits --extra-train train2   # 2000 more train examples, existing splits kept
 """
 from __future__ import annotations
 
@@ -76,14 +77,38 @@ def check_disjoint(splits: dict[str, list[dict]]) -> dict:
     return report
 
 
+def extra_train(spider: Path, out: Path, name: str, seed: int) -> dict:
+    """A further N_TRAIN examples from the same train databases as train.json (no val databases),
+    disjoint by id from train.json. Existing split files are not changed."""
+    old = {k: json.loads((out / f"{k}.json").read_text(encoding="utf-8")) for k in ("train", "val", "test")}
+    train_dbs = {e["db_id"] for e in old["train"]}
+    used = {e["id"] for e in old["train"]}
+    pool, bad = gold_ok([e for e in load(spider, "train_spider.json")
+                         if e["db_id"] in train_dbs and e["id"] not in used], spider / "database")
+    assert len(pool) >= N_TRAIN, f"only {len(pool)} unused train examples"
+    new = random.Random(seed).sample(pool, N_TRAIN)
+    report = check_disjoint({"train": new, "val": old["val"], "test": old["test"]})
+    report.update(seed=seed, pool_size=len(pool), dropped_gold=len(bad),
+                  id_overlap_with_train=len({e["id"] for e in new} & used),
+                  new_dbs_vs_train=sorted({e["db_id"] for e in new} - train_dbs))
+    assert report["id_overlap_with_train"] == 0 and not report["new_dbs_vs_train"]
+    (out / f"{name}.json").write_text(json.dumps(new, indent=1, ensure_ascii=False), encoding="utf-8")
+    (out / f"{name}_report.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
+    return report
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--spider", default="data/spider_data")
     ap.add_argument("--out", default="data/splits")
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--extra-train", default="", help="name of an additional train split to build")
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+    if args.extra_train:
+        print(json.dumps(extra_train(Path(args.spider), out, args.extra_train, args.seed), indent=1))
+        return
 
     splits, stats = build(Path(args.spider), args.seed)
     report = check_disjoint(splits)

@@ -29,6 +29,22 @@ def build_dataset(splits_dir: Path, cfg: dict):
     return Dataset.from_list(rows)
 
 
+def load_init_adapter(model, adapter_dir: Path) -> None:
+    """Start the LoRA weights from a saved adapter (continued training on new data). Optimizer and
+    LR schedule start fresh; on a retry the run's own checkpoint is used instead."""
+    from peft import set_peft_model_state_dict
+    from safetensors.torch import load_file
+
+    sd = load_file(str(adapter_dir / "adapter_model.safetensors"))
+    res = set_peft_model_state_dict(model, sd)
+    assert not res.unexpected_keys, f"unexpected adapter keys: {res.unexpected_keys[:5]}"
+    params = dict(model.named_parameters())
+    k = next(iter(sd))
+    name = next(n for n in params if n.endswith(k.removesuffix(".weight") + ".default.weight"))
+    assert params[name].detach().cpu().float().equal(sd[k].float()), "adapter weights not loaded"
+    print(f"init adapter: {adapter_dir} ({len(sd)} tensors)", flush=True)
+
+
 def train(cfg: dict, model_path: str, splits_dir: Path, output_dir: Path,
           on_save: Callable[[], None] | None = None) -> str:
     import torch
@@ -104,6 +120,8 @@ def train(cfg: dict, model_path: str, splits_dir: Path, output_dir: Path,
     # Retries on Modal resume from the last saved checkpoint instead of restarting.
     last = get_last_checkpoint(str(output_dir)) if output_dir.exists() else None
     print(f"resume_from_checkpoint={last}", flush=True)
+    if cfg.get("init_adapter") and last is None:
+        load_init_adapter(trainer.model, output_dir.parent / cfg["init_adapter"])
     trainer.train(resume_from_checkpoint=last)
     trainer.save_model(str(output_dir / "final"))
     if on_save is not None:

@@ -1,0 +1,22 @@
+{
+ "db_overlap_train_val": [],
+ "id_overlap_train_val": 0,
+ "db_overlap_train_test": [],
+ "id_overlap_train_test": 0,
+ "db_overlap_val_test": [],
+ "id_overlap_val_test": 0,
+ "train_size": 2000,
+ "train_n_dbs": 125,
+ "train_max_per_db": 63,
+ "val_size": 200,
+ "val_n_dbs": 15,
+ "val_max_per_db": 24,
+ "test_size": 500,
+ "test_n_dbs": 20,
+ "test_max_per_db": 57,
+ "seed": 42,
+ "pool_size": 4090,
+ "dropped_gold": 3,
+ "id_overlap_with_train": 0,
+ "new_dbs_vs_train": []
+}
