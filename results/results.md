@@ -391,6 +391,10 @@ New folder, `git clone`, new venv (Python 3.12, Windows, Git Bash), steps exactl
   (`runs/partial/checkpoint-350`), `lora-3b-binary-2ep-step550` (`runs/binary_3b_ep2/checkpoint-50`):
   adapter weights + config only (no optimizer state), `base_model_name_or_path` set to the HF id and
   `revision` to the pinned commit; `SHA256SUMS` in the release. Download: `python -m src.download_adapters`.
+- 2026-12-21: added `lora-3b-binary-step500` (`runs/binary_3b/checkpoint-500`, 1 epoch, test EX 0.686),
+  same format. Check: Qwen2.5-Coder-3B base at the pinned revision + this adapter gives exactly the weights
+  of `models/binary_3b-checkpoint-500-merged` (max abs difference 0 on 8 tensors of layers 3 and 20;
+  LoRA delta there 1.3e-4–4.5e-4); after that the local merged copy (6.2 GB) was deleted.
 - Check: the downloaded 1.5B binary adapter merged into `models/base` gives exactly the weights of the
   merged demo model (max abs difference 0 on 10 layer-10 tensors; LoRA delta there ≈ 2.4e-4).
 

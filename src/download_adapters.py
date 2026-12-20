@@ -15,7 +15,8 @@ from pathlib import Path
 
 TAG = "adapters-v1"
 REPO = "haykarapetyan/text-to-sql-grpo"
-NAMES = ["lora-1.5b-binary-step300", "lora-1.5b-partial-step350", "lora-3b-binary-2ep-step550"]
+NAMES = ["lora-1.5b-binary-step300", "lora-1.5b-partial-step350", "lora-3b-binary-step500",
+         "lora-3b-binary-2ep-step550"]
 
 
 def main():

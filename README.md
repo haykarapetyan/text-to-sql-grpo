@@ -101,6 +101,7 @@ Adapters of the checkpoints selected on val are published in the release
 |---|---|---|---|
 | `lora-1.5b-binary-step300` | Qwen/Qwen2.5-Coder-1.5B-Instruct | binary reward, step 300 | 0.668 |
 | `lora-1.5b-partial-step350` | Qwen/Qwen2.5-Coder-1.5B-Instruct | partial reward, step 350 | 0.660 |
+| `lora-3b-binary-step500` | Qwen/Qwen2.5-Coder-3B-Instruct | binary reward, 1 epoch, step 500 | 0.686 |
 | `lora-3b-binary-2ep-step550` | Qwen/Qwen2.5-Coder-3B-Instruct | binary reward, 2 epochs, step 550 | 0.720 |
 
 ```bash
@@ -108,7 +109,8 @@ gh auth login                                   # the repository may be private
 .venv/Scripts/python -m src.download_adapters   # -> adapters/<name>/, sha256 checked; --only <name> for one
 ```
 
-Each `adapter_config.json` names the base model and its pinned revision.
+Each `adapter_config.json` names the base model and its pinned revision. The 2-epoch 3B adapter
+continues training from `lora-3b-binary-step500` (warm restart on 2 000 new examples).
 
 ## Demo (local GPU)
 
