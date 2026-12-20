@@ -10,5 +10,6 @@ gradio
 transformers
 peft
 accelerate
+bitsandbytes==0.51.0        # demo: 3B in 4 bits
 # torch with CUDA is installed separately, see README:
-# pip install torch --index-url https://download.pytorch.org/whl/cu124
+# pip install --force-reinstall --no-deps torch==2.14.0 --index-url https://download.pytorch.org/whl/cu130

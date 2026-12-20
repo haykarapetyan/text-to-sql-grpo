@@ -44,20 +44,25 @@ py -3.12 -m venv .venv
 
 ## Demo (local GPU)
 
-Gradio app on a local GPU (tested on RTX 4050 Laptop, 6 GB) with `transformers` in fp16; one model in
-GPU memory at a time, switch "base model" / "after GRPO" in the UI. Only the 1.5B model is used:
-3B in fp16 does not fit into 6 GB.
+Gradio app on a local GPU (tested on RTX 4050 Laptop, 6 GB) with `transformers`; one model in GPU
+memory at a time. Models in the UI: "1.5B base" and "1.5B after GRPO" (fp16), and
+"3B (4-bit) after GRPO" — 3B in fp16 does not fit into 6 GB, so it is loaded in 4 bits with
+bitsandbytes (NF4, fp16 compute; ≈ 2.3 GB, ≈ 30 s per answer). All numbers in `results/` are from
+bf16 vLLM on Modal, not from the demo.
 
 ```bash
-# CUDA build of torch (the default PyPI wheel is CPU-only on Windows)
+# CUDA build of torch (the default PyPI wheel is CPU-only on Windows) and bitsandbytes for the 3B model
 .venv/Scripts/python -m pip install --force-reinstall --no-deps torch==2.14.0 --index-url https://download.pytorch.org/whl/cu130
+.venv/Scripts/python -m pip install bitsandbytes==0.51.0
 
-# models from the Modal volume (base model + GRPO binary checkpoint-300 merged into it)
+# models from the Modal volume: base 1.5B, 1.5B GRPO checkpoint-300 and 3B GRPO checkpoint-500 (merged)
 modal volume get text2sql /models/base models/
 modal volume get text2sql /models/binary-checkpoint-300-merged models/
+modal volume get text2sql /models/binary_3b-checkpoint-500-merged models/   # optional, 6.2 GB
 
 .venv/Scripts/python app/demo.py          # http://127.0.0.1:7860
 ```
 
-`app/examples.json` holds four test questions checked live on this setup where the GRPO model is
-right and the base model is wrong (`python app/check_examples.py --ids ...` re-checks candidates).
+`app/examples.json` holds test questions checked live on this setup, in two groups: 1.5B GRPO right
+and 1.5B base wrong; 3B (4-bit) GRPO right and 1.5B base wrong
+(`python app/check_examples.py --ids ...` re-checks candidates and measures time and GPU memory).

@@ -26,6 +26,9 @@ Checkpoints: 1.5B binary = step 300, 1.5B partial = step 350, 3B binary = step 5
 
 Shortcut check (any trivial question-independent query): 0.084.
 
+**Precision:** every number in this table is from vLLM on Modal (L40S) in bf16. The local demo runs
+1.5B in fp16 and 3B in 4 bits (bitsandbytes NF4, fp16 compute) and was not used for any reported number.
+
 Single-model CIs are wide (±10 pp) because only 20 test databases are resampled; conclusions rest on
 the paired differences, which are much narrower.
 
@@ -317,6 +320,36 @@ statistically indistinguishable from binary.
   `country`), dev:56 (pets_1, executes but missing `DISTINCT`). Backups: dev:1016, dev:849, dev:184, dev:701.
 - Verified through the running app (`gradio_client`, both models): all 4 examples — base wrong, GRPO right.
 
+### 2026-12-20 — demo: 3B GRPO in 4 bits (local RTX 4050, 6 GB)
+
+- `modal_app.py::merge --run binary_3b --checkpoint checkpoint-500 --model 3b` →
+  `/models/binary_3b-checkpoint-500-merged` (bf16, 6.2 GB), downloaded to `models/` (sizes checked
+  against the volume). Modal credits ≈ $0.1.
+- `app/demo.py`: third model "3B (4-bit) after GRPO", loaded with bitsandbytes 0.51.0, NF4,
+  compute dtype float16 (`device_map="cuda"`). Still one model in GPU memory at a time.
+  `USE_HUB_KERNELS=0` set in the demo: otherwise transformers tries to load the Liger Hub kernel,
+  which needs triton (not available on Windows).
+- Measured with `app/check_examples.py` (8 questions, greedy, `app/check_report.json`):
+
+  | model (local) | peak GPU memory (torch) | load | s per answer, mean (max) | correct of 8 |
+  |---|---|---|---|---|
+  | 1.5B base, fp16 | 2.9 GB | 25 s | 29.7 (39.8) | 0 |
+  | 1.5B GRPO @300, fp16 | 2.9 GB | 16 s | 10.5 (18.9) | 8 |
+  | 3B GRPO @500, NF4 | 2.1 GB | 39 s | 28.4 (43.2) | 7 |
+
+  `nvidia-smi` with the demo running on 3B: 2.3 GB used of 6 GB → fits with a large margin.
+  4-bit generation is slow (bitsandbytes dequantizes on every token; the 1.5B GRPO model writes shorter
+  answers): ≈ 30 s per question in the live demo. The 1.5B base model is slow for another reason:
+  its answers are long.
+- Re-check of the 4 demo examples on 3B 4-bit: dev:714, dev:9, dev:56 correct; **dev:602 wrong**
+  (same unnecessary JOIN with `TV_series` as the 1.5B base model). The backups dev:1016, dev:849,
+  dev:184, dev:701 are correct on 3B 4-bit, and in this run all 8 are wrong for 1.5B base and right for
+  1.5B GRPO. `app/examples.json` now has two groups: "GRPO 1.5B correct, base 1.5B wrong" (the 4 original
+  examples, with the 3B 4-bit result stored per example) and "3B (4-bit) GRPO correct, base 1.5B wrong"
+  (dev:714, dev:9, dev:56, dev:701). There is no 3B base model in the demo (it would also need 4 bits and
+  would not be measured like the report).
+- Verified through the running app (`gradio_client`): 3B 4-bit on dev:56 → correct.
+
 ### 2026-12-20 — execution voting and pass@8 (inference only, no training)
 
 Protocol (`src/vote.py`, `modal_app.py::vote`): 8 samples per question, temperature 0.7, same prompt,
@@ -384,7 +417,9 @@ Findings:
 - **3B uses exactly the 1.5B hyperparameters** (no memory problems on L40S); no changes to
   `vllm_gpu_memory_utilization`, batch or grad_accum were needed.
 - **Voting groups candidates by result as multisets** (no ORDER BY information from gold at inference).
-- **Demo only on 1.5B**: 3B in fp16 does not fit into 6 GB.
+- **Demo only on 1.5B** at first: 3B in fp16 does not fit into 6 GB. **Changed later:** 3B GRPO added
+  in 4 bits (NF4), which fits (2.3 GB) but is ≈ 3× slower per answer than 1.5B GRPO; reported numbers
+  stay bf16 on Modal.
 
 - **Splits by database, not by row**: prevents schema/value memorization from leaking into val/test.
 - **Val databases drawn from those with ≥ 10 train examples** so 15 databases give 200 examples

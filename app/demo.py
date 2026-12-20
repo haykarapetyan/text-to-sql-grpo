@@ -1,20 +1,24 @@
-"""Gradio demo: question -> SQL -> execution, base model vs GRPO model.
+"""Gradio demo: question -> SQL -> execution; 1.5B base, 1.5B after GRPO, 3B after GRPO (4-bit).
 
-Runs locally on a GPU with transformers (fp16). One model in memory at a time.
-    python app/demo.py                       # models/base + models/binary-checkpoint-300-merged
-    python app/demo.py --grpo-model <dir>    # another merged model
-    python app/demo.py --adapter <dir>       # or base + LoRA adapter merged in memory
+Runs locally on a GPU with transformers. One model in memory at a time. 1.5B models run in fp16;
+the 3B model is loaded in 4 bits (bitsandbytes NF4, fp16 compute) to fit a 6 GB GPU. Reported
+numbers in results/ come from bf16 vLLM on Modal, not from this demo.
+    python app/demo.py      # models/base, models/binary-checkpoint-300-merged,
+                            # models/binary_3b-checkpoint-500-merged (each optional except base)
 """
 from __future__ import annotations
 
 import argparse
 import gc
 import json
+import os
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+# transformers would otherwise fetch Hub kernels (Liger, needs triton) when loading with device_map.
+os.environ.setdefault("USE_HUB_KERNELS", "0")
 
 import gradio as gr  # noqa: E402
 import pandas as pd  # noqa: E402
@@ -26,20 +30,27 @@ from src.sql_utils import (build_messages, db_path, evaluate_completion,  # noqa
 
 MODEL_NAME = "Qwen/Qwen2.5-Coder-1.5B-Instruct"
 MODEL_REVISION = "2e1fd397ee46e1388853d2af2c993145b0f1098a"
-BASE_LABEL, GRPO_LABEL = "base model", "after GRPO"
+BASE_LABEL, GRPO_LABEL, GRPO_3B_LABEL = "1.5B base", "1.5B after GRPO", "3B (4-bit) after GRPO"
 MAX_SHOW_ROWS = 50
 
 
-class ModelHolder:
-    """Keeps exactly one model on the GPU; swaps on demand."""
+def nf4_config():
+    from transformers import BitsAndBytesConfig
+    return BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
+                              bnb_4bit_compute_dtype=torch.float16)
 
-    def __init__(self, base: str, grpo_model: str | None = None, adapter: str | None = None):
-        self.base, self.grpo_model, self.adapter = base, grpo_model, adapter
+
+class ModelHolder:
+    """Keeps exactly one model on the GPU; swaps on demand.
+    specs: label -> (local dir or HF id, load in 4 bits)."""
+
+    def __init__(self, specs: dict[str, tuple[str, bool]]):
+        self.specs = specs
         self.name, self.model, self.tok = None, None, None
 
     @property
-    def has_grpo(self) -> bool:
-        return bool(self.grpo_model or self.adapter)
+    def labels(self) -> list[str]:
+        return list(self.specs)
 
     def get(self, name: str):
         if name == self.name:
@@ -49,14 +60,16 @@ class ModelHolder:
         self.model = None
         gc.collect()
         torch.cuda.empty_cache()
-        path = self.grpo_model if (name == GRPO_LABEL and self.grpo_model) else self.base
+        path, four_bit = self.specs[name]
         kw = {"revision": MODEL_REVISION} if path == MODEL_NAME else {}
         self.tok = AutoTokenizer.from_pretrained(path, **kw)
-        model = AutoModelForCausalLM.from_pretrained(path, dtype=torch.float16, **kw)
-        if name == GRPO_LABEL and not self.grpo_model:
-            from peft import PeftModel
-            model = PeftModel.from_pretrained(model, self.adapter).merge_and_unload()
-        self.model = model.to("cuda" if torch.cuda.is_available() else "cpu").eval()
+        if four_bit:  # bitsandbytes places the quantized weights on the GPU itself
+            model = AutoModelForCausalLM.from_pretrained(path, quantization_config=nf4_config(),
+                                                         dtype=torch.float16, device_map="cuda", **kw)
+        else:
+            model = AutoModelForCausalLM.from_pretrained(path, dtype=torch.float16, **kw)
+            model = model.to("cuda" if torch.cuda.is_available() else "cpu")
+        self.model = model.eval()
         self.name = name
         return self.model, self.tok
 
@@ -76,7 +89,7 @@ def build_app(holder: ModelHolder, examples: list[dict], curated: list[dict]) ->
     for e in examples:
         by_db.setdefault(e["db_id"], []).append(e)
     dbs = sorted(by_db)
-    choices = [BASE_LABEL] + ([GRPO_LABEL] if holder.has_grpo else [])
+    choices = holder.labels
 
     def on_db(db):
         qs = [e["question"] for e in by_db.get(db, [])]
@@ -102,8 +115,10 @@ def build_app(holder: ModelHolder, examples: list[dict], curated: list[dict]) ->
         return text, sql, df, status
 
     with gr.Blocks(title="Text-to-SQL with GRPO") as demo:
-        gr.Markdown("## Text-to-SQL: Qwen2.5-Coder-1.5B, base vs GRPO\n"
-                    "Databases are from the Spider dev set (never seen in training).")
+        gr.Markdown("## Text-to-SQL: Qwen2.5-Coder, base vs GRPO\n"
+                    "Databases are from the Spider dev set (never seen in training). "
+                    "1.5B models run in fp16; the 3B model runs in 4 bits (NF4) to fit the GPU, "
+                    "so its answers can differ from the bf16 results in the report.")
         with gr.Row():
             db = gr.Dropdown(dbs, label="Database")
             which = gr.Radio(choices, value=choices[-1], label="Model")
@@ -115,9 +130,11 @@ def build_app(holder: ModelHolder, examples: list[dict], curated: list[dict]) ->
         sql = gr.Code(label="Extracted SQL", language="sql")
         status = gr.Textbox(label="Status")
         table = gr.Dataframe(label="Result")
-        if curated:
-            gr.Examples([[c["db_id"], c["question"]] for c in curated], inputs=[db, question],
-                        label="Checked examples: GRPO model correct, base model wrong")
+        groups: dict[str, list] = {}
+        for c in curated:
+            groups.setdefault(c.get("group", "GRPO 1.5B correct, base 1.5B wrong"), []).append([c["db_id"], c["question"]])
+        for label, rows in groups.items():
+            gr.Examples(rows, inputs=[db, question], label=f"Checked examples: {label}")
 
         db.change(on_db, db, [schema, sample])
         # Resetting the dropdown on database change must not erase a question set by an example.
@@ -129,20 +146,30 @@ def build_app(holder: ModelHolder, examples: list[dict], curated: list[dict]) ->
 def main():
     ap = argparse.ArgumentParser()
     local_base = ROOT / "models/base"
-    local_grpo = ROOT / "models/binary-checkpoint-300-merged"
     ap.add_argument("--base", default=str(local_base) if local_base.exists() else MODEL_NAME,
-                    help="local dir or HF id of the base model")
-    ap.add_argument("--grpo-model", default=str(local_grpo) if local_grpo.exists() else None,
-                    help="dir of the merged GRPO model")
-    ap.add_argument("--adapter", default=None, help="LoRA adapter dir (alternative to --grpo-model)")
+                    help="local dir or HF id of the 1.5B base model")
+    ap.add_argument("--grpo-model", default=str(ROOT / "models/binary-checkpoint-300-merged"),
+                    help="dir of the merged 1.5B GRPO model (skipped if missing)")
+    ap.add_argument("--grpo-3b", default=str(ROOT / "models/binary_3b-checkpoint-500-merged"),
+                    help="dir of the merged 3B GRPO model, loaded in 4 bits (skipped if missing)")
     ap.add_argument("--port", type=int, default=7860)
     args = ap.parse_args()
     examples = load_split(ROOT / "data/splits", "test")
     cur_f = ROOT / "app/examples.json"
     curated = json.loads(cur_f.read_text(encoding="utf-8")) if cur_f.exists() else []
-    holder = ModelHolder(args.base, args.grpo_model, args.adapter)
-    print(f"base: {args.base}\nGRPO: {args.grpo_model or args.adapter}", flush=True)
+    holder = ModelHolder(model_specs(args.base, args.grpo_model, args.grpo_3b))
+    for label, (path, four_bit) in holder.specs.items():
+        print(f"{label}: {path}{' (4-bit NF4)' if four_bit else ''}", flush=True)
     build_app(holder, examples, curated).launch(server_port=args.port)
+
+
+def model_specs(base: str, grpo: str, grpo_3b: str) -> dict[str, tuple[str, bool]]:
+    specs = {BASE_LABEL: (base, False)}
+    if grpo and Path(grpo).exists():
+        specs[GRPO_LABEL] = (grpo, False)
+    if grpo_3b and Path(grpo_3b).exists():
+        specs[GRPO_3B_LABEL] = (grpo_3b, True)
+    return specs
 
 
 if __name__ == "__main__":
