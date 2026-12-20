@@ -1,7 +1,9 @@
 """Gradio demo: question -> SQL -> execution, base model vs GRPO model.
 
 Runs locally on a GPU with transformers (fp16). One model in memory at a time.
-    python app/demo.py --adapter models/binary-adapter
+    python app/demo.py                       # models/base + models/binary-checkpoint-300-merged
+    python app/demo.py --grpo-model <dir>    # another merged model
+    python app/demo.py --adapter <dir>       # or base + LoRA adapter merged in memory
 """
 from __future__ import annotations
 
@@ -31,9 +33,13 @@ MAX_SHOW_ROWS = 50
 class ModelHolder:
     """Keeps exactly one model on the GPU; swaps on demand."""
 
-    def __init__(self, base: str, adapter: str | None):
-        self.base, self.adapter = base, adapter
+    def __init__(self, base: str, grpo_model: str | None = None, adapter: str | None = None):
+        self.base, self.grpo_model, self.adapter = base, grpo_model, adapter
         self.name, self.model, self.tok = None, None, None
+
+    @property
+    def has_grpo(self) -> bool:
+        return bool(self.grpo_model or self.adapter)
 
     def get(self, name: str):
         if name == self.name:
@@ -43,10 +49,11 @@ class ModelHolder:
         self.model = None
         gc.collect()
         torch.cuda.empty_cache()
-        kw = {"revision": MODEL_REVISION} if self.base == MODEL_NAME else {}
-        self.tok = AutoTokenizer.from_pretrained(self.base, **kw)
-        model = AutoModelForCausalLM.from_pretrained(self.base, torch_dtype=torch.float16, **kw)
-        if name == GRPO_LABEL:
+        path = self.grpo_model if (name == GRPO_LABEL and self.grpo_model) else self.base
+        kw = {"revision": MODEL_REVISION} if path == MODEL_NAME else {}
+        self.tok = AutoTokenizer.from_pretrained(path, **kw)
+        model = AutoModelForCausalLM.from_pretrained(path, dtype=torch.float16, **kw)
+        if name == GRPO_LABEL and not self.grpo_model:
             from peft import PeftModel
             model = PeftModel.from_pretrained(model, self.adapter).merge_and_unload()
         self.model = model.to("cuda" if torch.cuda.is_available() else "cpu").eval()
@@ -69,7 +76,7 @@ def build_app(holder: ModelHolder, examples: list[dict], curated: list[dict]) ->
     for e in examples:
         by_db.setdefault(e["db_id"], []).append(e)
     dbs = sorted(by_db)
-    choices = [BASE_LABEL] + ([GRPO_LABEL] if holder.adapter else [])
+    choices = [BASE_LABEL] + ([GRPO_LABEL] if holder.has_grpo else [])
 
     def on_db(db):
         qs = [e["question"] for e in by_db.get(db, [])]
@@ -120,14 +127,21 @@ def build_app(holder: ModelHolder, examples: list[dict], curated: list[dict]) ->
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base", default=MODEL_NAME, help="HF id or local dir of the base model")
-    ap.add_argument("--adapter", default=None, help="LoRA adapter dir of the GRPO model")
+    local_base = ROOT / "models/base"
+    local_grpo = ROOT / "models/binary-checkpoint-300-merged"
+    ap.add_argument("--base", default=str(local_base) if local_base.exists() else MODEL_NAME,
+                    help="local dir or HF id of the base model")
+    ap.add_argument("--grpo-model", default=str(local_grpo) if local_grpo.exists() else None,
+                    help="dir of the merged GRPO model")
+    ap.add_argument("--adapter", default=None, help="LoRA adapter dir (alternative to --grpo-model)")
     ap.add_argument("--port", type=int, default=7860)
     args = ap.parse_args()
     examples = load_split(ROOT / "data/splits", "test")
     cur_f = ROOT / "app/examples.json"
     curated = json.loads(cur_f.read_text(encoding="utf-8")) if cur_f.exists() else []
-    build_app(ModelHolder(args.base, args.adapter), examples, curated).launch(server_port=args.port)
+    holder = ModelHolder(args.base, args.grpo_model, args.adapter)
+    print(f"base: {args.base}\nGRPO: {args.grpo_model or args.adapter}", flush=True)
+    build_app(holder, examples, curated).launch(server_port=args.port)
 
 
 if __name__ == "__main__":

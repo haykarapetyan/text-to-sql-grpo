@@ -1,0 +1,11 @@
+{
+ "n": 200,
+ "k": 8,
+ "vote_accuracy": 0.69,
+ "pass_at_k": 0.795,
+ "mean_sample_accuracy": 0.6375,
+ "vote_executable": 0.985,
+ "vote_empty_match": 4,
+ "none_executable": 3,
+ "mean_distinct_results": 1.63
+}

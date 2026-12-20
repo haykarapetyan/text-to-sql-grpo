@@ -251,6 +251,26 @@ EX / executable is lower for partial (0.714 vs 0.742). Consistent with the 0.2 r
 answers. A mild form of the reward shaping being exploited, not a collapse: partial's accuracy is
 statistically indistinguishable from binary.
 
+### 2026-12-20 — Qwen2.5-Coder-3B: baseline, smoke test, full `binary_3b` run started
+
+- Model `Qwen/Qwen2.5-Coder-3B-Instruct` @ `488639f1ff808d1d3d0ba301aef8c11461451ec5`, pinned in
+  `configs/binary_3b.yaml`, `configs/smoke_3b.yaml` and `MODELS` in `modal_app.py`; volume dir
+  `/models/base-3b`. Same tokenizer family → same prompt lengths (`vllm_max_model_length: 4096` suffices).
+- Baseline 3B (no training, same protocol): **val 0.635** (executable 0.880, empty_match 5),
+  **test 0.624** (executable 0.870, empty_match 23, mean 167 tokens). Untrained 3B ≈ 1.5B after GRPO on val.
+- Smoke test `smoke_3b` (10 steps, 20 examples): passed. The first attempt was stopped together with
+  the local client after `checkpoint-5` (session interrupted; job was not started with `--detach`);
+  the re-run **resumed from `checkpoint-5`** and finished `checkpoint-10` + `final` — resume logic
+  verified. Step time 9.9–20.7 s, mean 13.6 s (1.5B smoke: ≈ 8 s), reward time ≈ 0.02 s per step.
+- **No memory problems on L40S with the 1.5B hyperparameters: `binary_3b.yaml` differs from
+  `binary.yaml` only in run name, model name and revision** (same `vllm_gpu_memory_utilization` 0.3,
+  batch 8 × grad_accum 4, 8 generations → 4 prompts × 8 completions per step).
+- Full run: `modal run --detach modal_app.py::train --config binary_3b`, seed 42, 500 steps.
+  Estimate: 500 × 11–14 s ≈ 1.6–2 h → ≈ $3.5–4.5; plus val/test evaluation ≈ $1.
+- From now on all Modal jobs are started with `--detach` (an interrupted local session stopped
+  non-detached jobs once).
+- Modal billing so far (report lags by a few hours): $6.25; estimated actual ≈ $8.
+
 ## Decisions
 
 - **Splits by database, not by row**: prevents schema/value memorization from leaking into val/test.
