@@ -365,6 +365,15 @@ statistically indistinguishable from binary.
   would not be measured like the report).
 - Verified through the running app (`gradio_client`): 3B 4-bit on dev:56 → correct.
 
+### 2026-12-20 — LoRA adapters published (GitHub Release `adapters-v1`)
+
+- `lora-1.5b-binary-step300` (`runs/binary/checkpoint-300`), `lora-1.5b-partial-step350`
+  (`runs/partial/checkpoint-350`), `lora-3b-binary-2ep-step550` (`runs/binary_3b_ep2/checkpoint-50`):
+  adapter weights + config only (no optimizer state), `base_model_name_or_path` set to the HF id and
+  `revision` to the pinned commit; `SHA256SUMS` in the release. Download: `python -m src.download_adapters`.
+- Check: the downloaded 1.5B binary adapter merged into `models/base` gives exactly the weights of the
+  merged demo model (max abs difference 0 on 10 layer-10 tensors; LoRA delta there ≈ 2.4e-4).
+
 ### 2026-12-20 — error review: 30 test questions where 1.5B base is wrong
 
 Sample: 30 of the 249 test questions the 1.5B base model gets wrong (greedy), drawn with

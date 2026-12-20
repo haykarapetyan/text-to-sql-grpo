@@ -85,3 +85,23 @@ Cold start (first request after idle) ≈ 2.5 min, of which ≈ 2 min is vLLM lo
 ≈ 2–5 s per answer in greedy mode and ≈ 2–9 s with voting. A changed password is picked up by the next
 container (after 5 idle minutes, or after `modal deploy` again). `app/examples_modal.json` holds
 questions checked on the deployed demo.
+
+## Trained LoRA adapters (GitHub Release)
+
+Adapters of the checkpoints selected on val are published in the release
+[`adapters-v1`](https://github.com/haykarapetyan/text-to-sql-grpo/releases/tag/adapters-v1):
+
+| adapter | base model | checkpoint | test EX (greedy) |
+|---|---|---|---|
+| `lora-1.5b-binary-step300` | Qwen/Qwen2.5-Coder-1.5B-Instruct | binary reward, step 300 | 0.668 |
+| `lora-1.5b-partial-step350` | Qwen/Qwen2.5-Coder-1.5B-Instruct | partial reward, step 350 | 0.660 |
+| `lora-3b-binary-2ep-step550` | Qwen/Qwen2.5-Coder-3B-Instruct | binary reward, 2 epochs, step 550 | 0.720 |
+
+```bash
+gh auth login                                   # the repository may be private
+.venv/Scripts/python -m src.download_adapters   # -> adapters/<name>/, sha256 checked; --only <name> for one
+# merge into the base model (pinned revision from adapter_config.json), e.g. for the local demo:
+.venv/Scripts/python -m src.merge_lora --base Qwen/Qwen2.5-Coder-1.5B-Instruct \
+    --revision 2e1fd397ee46e1388853d2af2c993145b0f1098a \
+    --adapter adapters/lora-1.5b-binary-step300 --out models/binary-checkpoint-300-merged
+```
