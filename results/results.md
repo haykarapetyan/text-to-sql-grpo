@@ -395,6 +395,10 @@ New folder, `git clone`, new venv (Python 3.12, Windows, Git Bash), steps exactl
   same format. Check: Qwen2.5-Coder-3B base at the pinned revision + this adapter gives exactly the weights
   of `models/binary_3b-checkpoint-500-merged` (max abs difference 0 on 8 tensors of layers 3 and 20;
   LoRA delta there 1.3e-4–4.5e-4); after that the local merged copy (6.2 GB) was deleted.
+- 2026-12-23: added `lora-1.5b-binary-seed2-step400` (`runs/binary_seed2/checkpoint-400`, test EX 0.680;
+  392 tensors, same format) and the training rollouts `completions-<run>.zip` for all 8 runs
+  (`runs/<run>/completions`, 2 530 parquet files, ≈ 29 MB zipped; magic bytes checked). Download:
+  `python -m src.download_adapters --completions`. `results/runs/smoke_3b_ep2/trainer_state.json` added to git.
 - Check: the downloaded 1.5B binary adapter merged into `models/base` gives exactly the weights of the
   merged demo model (max abs difference 0 on 10 layer-10 tensors; LoRA delta there ≈ 2.4e-4).
 
